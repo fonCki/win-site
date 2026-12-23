@@ -10,7 +10,7 @@ import {
 
 const HomePage = () => {
   // Guestbook state
-  const [entries, setEntries] = useState<GuestbookEntry[]>([]);
+  const [entries, setEntries] = useState<(GuestbookEntry & { pending?: boolean })[]>([]);
   const [visitorCount, setVisitorCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -53,13 +53,15 @@ const HomePage = () => {
     setSubmitting(true);
     try {
       const result = await submitGuestbookEntry(formName.trim(), formMessage.trim());
-      setEntries(prev => [result.entry, ...prev]);
+      setEntries(prev => [{ ...result.entry, pending: result.pending }, ...prev]);
       setFormName('');
       setFormMessage('');
       setShowForm(false);
-      setSuccessMessage('Thanks for signing my guestbook! You rock! 🎸');
+      setSuccessMessage(result.pending
+        ? 'Thanks for signing my guestbook! You rock! 🎸 Your entry will show up for everyone once the webmaster approves it.'
+        : 'Thanks for signing my guestbook! You rock! 🎸');
       if (successTimer.current) clearTimeout(successTimer.current);
-      successTimer.current = setTimeout(() => setSuccessMessage(null), 5000);
+      successTimer.current = setTimeout(() => setSuccessMessage(null), 9000);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to submit. Try again!');
     } finally {
@@ -372,44 +374,44 @@ const HomePage = () => {
               <LangButton $bg="#178600" $border="#0d4d00">C#</LangButton>
             </LanguageButtons>
             <ProjectsGrid>
-              <ProjectCard onClick={() => window.open('https://github.com/fonCki/terminal-site', '_blank')}>
+              <ProjectCard onClick={() => window.open('https://github.com/fonCki/terminal-site', '_blank', 'noopener,noreferrer')}>
                 <ProjectIcon>💻</ProjectIcon>
                 <ProjectTitle>terminal-site</ProjectTitle>
                 <ProjectDesc>Retro CLI portfolio - execute commands to explore! Built with Blazor & APIs galore.</ProjectDesc>
                 <ProjectLink>🔗 alfonso.ridao.ar</ProjectLink>
               </ProjectCard>
-              <ProjectCard onClick={() => window.open('https://github.com/fonCki/eth-mcp', '_blank')}>
+              <ProjectCard onClick={() => window.open('https://github.com/fonCki/eth-mcp', '_blank', 'noopener,noreferrer')}>
                 <ProjectIcon>🎓</ProjectIcon>
                 <ProjectTitle>eth-mcp</ProjectTitle>
                 <ProjectDesc>MCP Server for ETH Zurich - query 2500+ classes with AI using natural language!</ProjectDesc>
                 <ProjectLink>▶ View on GitHub</ProjectLink>
               </ProjectCard>
-              <ProjectCard onClick={() => window.open('https://github.com/fonCki/mcp-security-linter', '_blank')}>
+              <ProjectCard onClick={() => window.open('https://github.com/fonCki/mcp-security-linter', '_blank', 'noopener,noreferrer')}>
                 <ProjectIcon>🔒</ProjectIcon>
                 <ProjectTitle>mcp-security-linter</ProjectTitle>
                 <ProjectDesc>Static analyzer for MCP repos - finds injection bugs & auth holes. DTU Security Research.</ProjectDesc>
                 <ProjectLink>▶ View on GitHub</ProjectLink>
               </ProjectCard>
-              <ProjectCard onClick={() => window.open('https://github.com/fonCki/shoulder-presentation-eval', '_blank')}>
+              <ProjectCard onClick={() => window.open('https://github.com/fonCki/shoulder-presentation-eval', '_blank', 'noopener,noreferrer')}>
                 <ProjectIcon>📸</ProjectIcon>
                 <ProjectTitle>shoulder-presentation-eval</ProjectTitle>
                 <ProjectDesc>ID photo scorer - checks shoulder pose per ISO/IEC 39794-5. React + MediaPipe magic!</ProjectDesc>
                 <ProjectLink>🔗 shoulder-presentation-eval.ridao.ar</ProjectLink>
               </ProjectCard>
-              <ProjectCard onClick={() => window.open('https://github.com/fonCki/w3tl', '_blank')}>
+              <ProjectCard onClick={() => window.open('https://github.com/fonCki/w3tl', '_blank', 'noopener,noreferrer')}>
                 <ProjectIcon>🌐</ProjectIcon>
                 <ProjectTitle>w3tl</ProjectTitle>
                 <ProjectDesc>Decentralized social network - post, like, share on Web3. Bachelor thesis project!</ProjectDesc>
                 <ProjectLink>🔗 w3tl.ridao.ar</ProjectLink>
               </ProjectCard>
-              <ProjectCard onClick={() => window.open('https://github.com/fonCki/chappar', '_blank')}>
+              <ProjectCard onClick={() => window.open('https://github.com/fonCki/chappar', '_blank', 'noopener,noreferrer')}>
                 <ProjectIcon>💘</ProjectIcon>
                 <ProjectTitle>chappar</ProjectTitle>
                 <ProjectDesc>Dating app with swipe matching, GPS discovery & AI icebreaker jokes. Find your crush!</ProjectDesc>
                 <ProjectLink>▶ View on GitHub</ProjectLink>
               </ProjectCard>
             </ProjectsGrid>
-            <GitHubButton onClick={() => window.open('https://github.com/fonCki', '_blank')}>
+            <GitHubButton onClick={() => window.open('https://github.com/fonCki', '_blank', 'noopener,noreferrer')}>
               <GitHubLogo>★</GitHubLogo>
               Visit My GitHub!
             </GitHubButton>
@@ -629,7 +631,7 @@ const HomePage = () => {
                   <GuestEntry key={entry.id}>
                     <GuestHeader>
                       <GuestName>{entry.name}</GuestName>
-                      <GuestDate>{entry.formattedDate}</GuestDate>
+                      <GuestDate>{entry.formattedDate}{entry.pending ? ' · awaiting approval' : ''}</GuestDate>
                     </GuestHeader>
                     <GuestMessage>{entry.message}</GuestMessage>
                   </GuestEntry>
@@ -1753,6 +1755,8 @@ const GuestDate = styled.span`
 const GuestMessage = styled.div`
   color: #ffffff;
   font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 `;
 
 const SignButton = styled.button`

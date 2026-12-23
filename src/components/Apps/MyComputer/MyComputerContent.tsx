@@ -1,5 +1,15 @@
 import { useState } from 'react';
 import styled from 'styled-components';
+import { showDialog } from '../../Desktop/dialogBus';
+
+const OPEN_MESSAGES: Record<string, { title: string; text: string }> = {
+  floppy: { title: '3½ Floppy (A:)', text: 'A:\\ is not accessible.\n\nThe device is not ready.' },
+  'c-drive': { title: '(C:)', text: 'C:\\ is not accessible.\n\nAccess is denied.' },
+  'd-drive': { title: 'New (D:)', text: 'Please insert a disc into drive D:.' },
+  'control-panel': { title: 'Control Panel', text: 'This program is not installed on this computer.' },
+  printers: { title: 'Printers', text: 'No printers are installed.' },
+  dialup: { title: 'Dial-Up Networking', text: 'There was no dial tone. Check that your modem is connected to the phone line.' },
+};
 
 interface FileIconProps {
   id: string;
@@ -7,18 +17,24 @@ interface FileIconProps {
   label: string;
   isSelected: boolean;
   onSelect: (id: string) => void;
+  onOpen: (id: string) => void;
 }
 
-const FileIcon = ({ id, icon, label, isSelected, onSelect }: FileIconProps) => {
+const FileIcon = ({ id, icon, label, isSelected, onSelect, onOpen }: FileIconProps) => {
   return (
     <IconContainer
       $isSelected={isSelected}
+      role="button"
+      tabIndex={0}
+      aria-label={label}
       onClick={(e) => {
         e.stopPropagation();
         onSelect(id);
       }}
+      onDoubleClick={(e) => { e.stopPropagation(); onOpen(id); }}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onOpen(id); } }}
     >
-      <IconImage src={icon} alt={label} $isSelected={isSelected} />
+      <IconImage src={icon} alt="" $isSelected={isSelected} />
       <IconLabel $isSelected={isSelected}>{label}</IconLabel>
     </IconContainer>
   );
@@ -40,6 +56,11 @@ const MyComputerContent = () => {
     setSelectedId(id === selectedId ? null : id);
   };
 
+  const handleOpen = (id: string) => {
+    const message = OPEN_MESSAGES[id];
+    if (message) showDialog({ kind: 'message', icon: 'error', ...message });
+  };
+
   const handleBackgroundClick = () => {
     setSelectedId(null);
   };
@@ -55,6 +76,7 @@ const MyComputerContent = () => {
             label={item.label}
             isSelected={selectedId === item.id}
             onSelect={handleSelect}
+            onOpen={handleOpen}
           />
         ))}
       </IconGrid>

@@ -34,7 +34,7 @@ test('music advances from the current track, follows mute and disposes its playe
   await next.click();
   await next.click();
   await page.evaluate(() => (window as unknown as { musicTest: { finish: () => void } }).musicTest.finish());
-  await expect.poll(() => page.evaluate(() => (window as unknown as { musicTest: { loaded: string[] } }).musicTest.loaded)).toEqual(['2GIOuEBrXII', 'bKPwNhPiYJ4', 'O4irXQhgMqg']);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { musicTest: { loaded: string[] } }).musicTest.loaded)).toEqual(['B_0TOCR_OIk', 'hqqkGxZ1_8I', 'O4irXQhgMqg']);
   await page.getByTitle('Click to mute', { exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { musicTest: { muted: boolean } }).musicTest.muted)).toBe(true);
   await dialog.getByTitle('Close', { exact: true }).click();

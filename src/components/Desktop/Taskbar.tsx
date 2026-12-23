@@ -3,6 +3,7 @@ import styled, { keyframes } from 'styled-components';
 import { Button } from 'react95';
 import type { WindowInfo } from './Desktop';
 import { logClick } from '../../services/analyticsService';
+import { isMuted as readMuted, writeLocal } from '../../services/storage';
 
 type ICQStatus = 'connecting' | 'online';
 
@@ -18,14 +19,12 @@ interface TaskbarProps {
 const Taskbar = ({ openWindows, startMenuOpen, onStartClick, onWindowClick, onICQClick, icqUnreadCount = 0 }: TaskbarProps) => {
   const [time, setTime] = useState(new Date());
   const [icqStatus, setIcqStatus] = useState<ICQStatus>('connecting');
-  const [isMuted, setIsMuted] = useState(() => {
-    return localStorage.getItem('win95-muted') === 'true';
-  });
+  const [isMuted, setIsMuted] = useState(readMuted);
 
   const toggleMute = () => {
     const newMuted = !isMuted;
     setIsMuted(newMuted);
-    localStorage.setItem('win95-muted', String(newMuted));
+    writeLocal('win95-muted', String(newMuted));
     logClick('taskbar', newMuted ? 'mute' : 'unmute');
     // Dispatch event so other components can react
     window.dispatchEvent(new CustomEvent('win95-mute-change', { detail: newMuted }));

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import styled from 'styled-components';
 import { logClick } from '../../services/analyticsService';
+import { showDialog } from './dialogBus';
 
 interface StartMenuProps {
   isOpen: boolean;
@@ -116,13 +117,13 @@ const StartMenu = ({ isOpen, onClose, onOpenApp }: StartMenuProps) => {
         </MenuItemRow>
 
         {/* Help */}
-        <MenuItemRow $disabled>
+        <MenuItemRow role="menuitem" tabIndex={0} aria-label="Help" onClick={() => { logClick('start-menu', 'help'); showDialog({ kind: 'about' }); onClose(); }}>
           <MenuIcon>❓</MenuIcon>
           <MenuLabel>Help</MenuLabel>
         </MenuItemRow>
 
         {/* Run */}
-        <MenuItemRow $disabled>
+        <MenuItemRow role="menuitem" tabIndex={0} aria-label="Run" onClick={() => { logClick('start-menu', 'run'); showDialog({ kind: 'run' }); onClose(); }}>
           <MenuIcon>📋</MenuIcon>
           <MenuLabel>Run...</MenuLabel>
         </MenuItemRow>

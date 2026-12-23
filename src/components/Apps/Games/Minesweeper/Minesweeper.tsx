@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import styled from 'styled-components';
 
 type CellState = {
@@ -82,6 +82,17 @@ const Minesweeper = () => {
   const [isFirstClick, setIsFirstClick] = useState(true);
   const [isMouseDown, setIsMouseDown] = useState(false);
 
+  // Touch screens have no right button: holding a cell places a flag.
+  const LONG_PRESS_MS = 450;
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastFlag = useRef({ row: -1, col: -1, at: 0 });
+  const suppressClick = useRef(false);
+  const cancelPress = useCallback(() => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+  }, []);
+  useEffect(() => cancelPress, [cancelPress]);
+
   // Timer
   useEffect(() => {
     if (gameState !== 'playing' || isFirstClick) return;
@@ -114,6 +125,7 @@ const Minesweeper = () => {
   const handleCellClick = useCallback((row: number, col: number) => {
     if (gameState !== 'playing') return;
 
+    if (suppressClick.current) { suppressClick.current = false; return; }
     const cell = board[row][col];
     if (cell.isRevealed || cell.isFlagged) return;
 
@@ -147,8 +159,7 @@ const Minesweeper = () => {
     }
   }, [board, gameState, isFirstClick, checkWin]);
 
-  const handleRightClick = useCallback((e: React.MouseEvent, row: number, col: number) => {
-    e.preventDefault();
+  const toggleFlag = useCallback((row: number, col: number) => {
     if (gameState !== 'playing') return;
 
     const cell = board[row][col];
@@ -159,6 +170,26 @@ const Minesweeper = () => {
     setBoard(newBoard);
     setMinesLeft(m => cell.isFlagged ? m + 1 : m - 1);
   }, [board, gameState]);
+
+  const handleRightClick = useCallback((e: React.MouseEvent, row: number, col: number) => {
+    e.preventDefault();
+    // On some phones a long press also raises this event; the press already flagged the cell.
+    const pressed = lastFlag.current;
+    if (pressed.row === row && pressed.col === col && Date.now() - pressed.at < 800) return;
+    toggleFlag(row, col);
+  }, [toggleFlag]);
+
+  const handlePressStart = useCallback((e: React.PointerEvent, row: number, col: number) => {
+    if (e.pointerType === 'mouse') return;
+    cancelPress();
+    suppressClick.current = false;
+    pressTimer.current = setTimeout(() => {
+      pressTimer.current = null;
+      suppressClick.current = true;
+      lastFlag.current = { row, col, at: Date.now() };
+      toggleFlag(row, col);
+    }, LONG_PRESS_MS);
+  }, [cancelPress, toggleFlag]);
 
   const formatNumber = (n: number): string => {
     return String(Math.max(0, Math.min(999, n))).padStart(3, '0');
@@ -172,7 +203,7 @@ const Minesweeper = () => {
   };
 
   const getCellContent = (cell: CellState): React.ReactNode => {
-    if (cell.isFlagged && !cell.isRevealed) return '🚩';
+    if (cell.isFlagged && !cell.isRevealed) return gameState === 'lost' && !cell.isMine ? '❌' : '🚩';
     if (!cell.isRevealed) return null;
     if (cell.isMine) return '💣';
     if (cell.adjacentMines === 0) return null;
@@ -226,6 +257,10 @@ const Minesweeper = () => {
                 $mine={cell.isMine && cell.isRevealed}
                 onClick={() => handleCellClick(rowIndex, colIndex)}
                 onContextMenu={(e) => handleRightClick(e, rowIndex, colIndex)}
+                onPointerDown={(e) => handlePressStart(e, rowIndex, colIndex)}
+                onPointerUp={cancelPress}
+                onPointerLeave={cancelPress}
+                onPointerCancel={cancelPress}
               >
                 <CellContent $color={getNumberColor(cell.adjacentMines)}>
                   {getCellContent(cell)}
@@ -296,6 +331,10 @@ const Row = styled.div`
 `;
 
 const Cell = styled.div<{ $revealed: boolean; $mine: boolean }>`
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   width: 24px;
   flex-shrink: 0;
   height: 24px;

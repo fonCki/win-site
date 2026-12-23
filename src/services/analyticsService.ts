@@ -2,64 +2,40 @@
 // Fire-and-forget logging to DynamoDB via Lambda
 
 import { API_BASE } from './api';
+import { readSession, writeSession } from './storage';
 const enabled = Boolean(API_BASE) && (import.meta.env.VITE_ANALYTICS_ENABLED === 'true' || (import.meta.env.PROD && import.meta.env.VITE_ANALYTICS_ENABLED !== 'false'));
 const LOG_API_URL = `${API_BASE}/api/log`;
-const IP_API_URL = import.meta.env.VITE_IP_API_URL || 'https://api.ipify.org?format=json';
-
-// Cache IP in sessionStorage to avoid repeated API calls
-let cachedIP: string | null = null;
 let sessionId: string | null = null;
 
 // Generate a unique session ID
 const generateSessionId = (): string => {
-  return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return `${Date.now()}-${Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')}`;
 };
 
 // Get or create session ID
 export const getSessionId = (): string => {
   if (!sessionId) {
-    try { sessionId = sessionStorage.getItem('win95-session-id'); } catch { /* Storage may be blocked. */ }
+    sessionId = readSession('win95-session-id');
     if (!sessionId) {
       sessionId = generateSessionId();
-      try { sessionStorage.setItem('win95-session-id', sessionId); } catch { /* Keep the in-memory ID. */ }
+      writeSession('win95-session-id', sessionId);
     }
   }
   return sessionId;
 };
 
-// Get user's IP address (cached)
-export const getIP = async (): Promise<string> => {
-  if (!enabled) return 'unknown';
-  if (cachedIP) return cachedIP;
-
-  try {
-    const stored = sessionStorage.getItem('win95-user-ip');
-    if (stored) {
-      cachedIP = stored;
-      return stored;
-    }
-
-    const response = await fetch(IP_API_URL, { signal: AbortSignal.timeout(5000) });
-    if (!response.ok) return 'unknown';
-    const data = await response.json();
-    if (typeof data.ip !== 'string') return 'unknown';
-    cachedIP = data.ip;
-    sessionStorage.setItem('win95-user-ip', data.ip);
-    return data.ip;
-  } catch {
-    return 'unknown';
-  }
-};
-
-// Fire-and-forget log function (non-blocking)
-const logEvent = async (event: Record<string, unknown>): Promise<void> => {
+// Fire-and-forget log function (non-blocking). The service records the
+// visitor's address itself, so none is looked up or sent from here.
+const logEvent = (event: Record<string, unknown>): void => {
   if (!enabled) return;
   try {
-    const ip = await getIP();
     fetch(LOG_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...event, ip, sessionId: getSessionId() }),
+      body: JSON.stringify({ ...event, sessionId: getSessionId() }),
+      keepalive: true,
     }).catch(() => {}); // Silently fail - don't block UI
   } catch {
     // Silently fail
@@ -67,7 +43,7 @@ const logEvent = async (event: Record<string, unknown>): Promise<void> => {
 };
 
 // Log visit event (on page load)
-export const logVisit = async (): Promise<void> => {
+export const logVisit = (): void => {
   logEvent({
     type: 'win-visit',
     userAgent: navigator.userAgent,
@@ -95,15 +71,6 @@ export const logWindowAction = (action: string, appName: string): void => {
   });
 };
 
-// Log chat message
-export const logChat = (userMessage: string, botResponse: string): void => {
-  logEvent({
-    type: 'win-chat',
-    userMessage,
-    botResponse,
-  });
-};
-
 // Log CV interaction
 export const logCVAction = (action: string, pageNumber?: number): void => {
   logEvent({
@@ -113,23 +80,25 @@ export const logCVAction = (action: string, pageNumber?: number): void => {
   });
 };
 
-// Log session end (call on beforeunload)
+// Log session end. Called whenever the page is hidden or closed; a new
+// record is sent only when the visit has grown since the last one.
+let lastSessionEndMs = -Infinity;
+const SESSION_END_STEP_MS = 30000;
 export const logSessionEnd = (durationMs: number): void => {
   if (!enabled) return;
-  const ip = cachedIP || 'unknown';
-  // Use sendBeacon for reliable delivery on page unload
+  if (durationMs - lastSessionEndMs < SESSION_END_STEP_MS) return;
+  lastSessionEndMs = durationMs;
   const data = JSON.stringify({
     type: 'win-session',
-    ip,
     sessionId: getSessionId(),
     durationMs,
     durationFormatted: formatDuration(durationMs),
   });
 
+  // sendBeacon is delivered even while the page is closing
   if (navigator.sendBeacon) {
     navigator.sendBeacon(LOG_API_URL, data);
   } else {
-    // Fallback for older browsers
     fetch(LOG_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

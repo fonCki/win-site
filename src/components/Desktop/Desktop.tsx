@@ -10,6 +10,8 @@ import Minesweeper from '../Apps/Games/Minesweeper/Minesweeper';
 import ICQ from '../Apps/ICQ/ICQ';
 import type { ChatMessage } from '../../services/chatService';
 import { logClick, logWindowAction } from '../../services/analyticsService';
+import { isMuted } from '../../services/storage';
+import { DialogHost } from './Dialogs';
 
 const CVViewer = lazy(() => import('../Apps/CVViewer/CVViewer'));
 
@@ -54,8 +56,7 @@ const Desktop = () => {
 
   // Play sound only for new messages (once per message)
   const playUhOh = useCallback(() => {
-    const isMuted = localStorage.getItem('win95-muted') === 'true';
-    if (isMuted) return;
+    if (isMuted()) return;
     try {
       const audio = new Audio('/sounds/icq-uh-oh.mp3');
       audio.volume = 0.25;
@@ -257,6 +258,8 @@ const Desktop = () => {
           )}
         </Window>
       ))}
+
+      <DialogHost onOpenApp={handleIconDoubleClick} />
 
       {/* Start Menu */}
       <StartMenu

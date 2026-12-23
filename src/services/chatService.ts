@@ -1,8 +1,11 @@
 import { apiFetch } from './api';
+import { getSessionId } from './analyticsService';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  // A local notice (for example a connection error). Shown, never sent back.
+  local?: boolean;
 }
 
 export interface ChatResponse {
@@ -20,13 +23,10 @@ export async function sendChatMessage(
     },
     body: JSON.stringify({
       message,
-      history,
+      history: history.filter(m => !m.local).map(({ role, content }) => ({ role, content })),
+      sessionId: getSessionId(),
     }),
   });
-
-  if (!response.ok) {
-    throw new Error(`Chat API error: ${response.status}`);
-  }
 
   const data: ChatResponse = await response.json();
   if (typeof data.response !== 'string' || !data.response.trim()) throw new Error('Empty chat response');

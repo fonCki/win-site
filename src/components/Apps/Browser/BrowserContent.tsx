@@ -4,14 +4,14 @@ import HomePage from './HomePage';
 
 // Real Windows 98 IE toolbar icons
 const ICONS = {
-  ie: 'https://win98icons.alexmeub.com/icons/png/msie1-2.png',
+  ie: '/icons/ie-msie1-2.png',
   ieThrobberLoading: '/icons/ie-throbber-tenor.gif',   // Animated globe when loading
   ieThrobberIdle: '/icons/ie-throbber-static.png',    // First frame of animation (static)
-  page: 'https://win98icons.alexmeub.com/icons/png/html-3.png',
-  search: 'https://win98icons.alexmeub.com/icons/png/search_web-0.png',
-  history: 'https://win98icons.alexmeub.com/icons/png/history-0.png',
-  mail: 'https://win98icons.alexmeub.com/icons/png/outlook_express-0.png',
-  print: 'https://win98icons.alexmeub.com/icons/png/printer-0.png',
+  page: '/icons/ie-html-3.png',
+  search: '/icons/ie-search_web-0.png',
+  history: '/icons/ie-history-0.png',
+  mail: '/icons/ie-outlook_express-0.png',
+  print: '/icons/ie-printer-0.png',
 };
 
 const BrowserContent = () => {

@@ -17,6 +17,10 @@ const CVViewer = () => {
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [pageWidth, setPageWidth] = useState(0);
+  // A copy of the loaded file held in the browser. Saving and opening use it,
+  // so they keep working after the temporary download link has expired.
+  const [localUrl, setLocalUrl] = useState<string | null>(null);
+  useEffect(() => () => { if (localUrl) URL.revokeObjectURL(localUrl); }, [localUrl]);
   const pdfContainerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const container = pdfContainerRef.current;
@@ -52,10 +56,13 @@ const CVViewer = () => {
     return () => controller.abort();
   }, [attempt]);
 
-  const retry = () => { setLoading(true); setCvUrl(null); setNumPages(0); setCurrentPage(1); setAttempt(a => a + 1); };
+  const retry = () => { setLoading(true); setLocalUrl(null); setCvUrl(null); setNumPages(0); setCurrentPage(1); setAttempt(a => a + 1); };
 
-  const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
-    setNumPages(numPages);
+  const onDocumentLoadSuccess = (pdf: { numPages: number; getData: () => Promise<Uint8Array> }) => {
+    setNumPages(pdf.numPages);
+    pdf.getData()
+      .then(data => setLocalUrl(URL.createObjectURL(new Blob([data.slice()], { type: 'application/pdf' }))))
+      .catch(() => { /* The temporary link is still used. */ });
     logCVAction('loaded', 1);
   };
 
@@ -100,10 +107,10 @@ const CVViewer = () => {
         <ToolbarDivider />
 
         <ToolbarSection>
-          <ToolButton as="a" href={cvUrl || undefined} aria-disabled={!cvUrl} download="Alfonso_Pedro_Ridao_CV.pdf" title="Save">
+          <ToolButton as="a" href={localUrl || cvUrl || undefined} aria-disabled={!cvUrl} download="Alfonso_Pedro_Ridao_CV.pdf" title="Save" onClick={() => logCVAction('downloaded')}>
             💾
           </ToolButton>
-          <ToolButton as="a" href={cvUrl || undefined} aria-disabled={!cvUrl} target="_blank" rel="noopener noreferrer" title="Open">
+          <ToolButton as="a" href={localUrl || cvUrl || undefined} aria-disabled={!cvUrl} target="_blank" rel="noopener noreferrer" title="Open">
             🔗
           </ToolButton>
         </ToolbarSection>
@@ -117,6 +124,8 @@ const CVViewer = () => {
           <Document
             file={cvUrl}
             onLoadSuccess={onDocumentLoadSuccess}
+            externalLinkTarget="_blank"
+            externalLinkRel="noopener noreferrer"
             loading={<LoadingMessage>Loading PDF...</LoadingMessage>}
             error={<ErrorMessage role="alert">Failed to load PDF. <ToolButton onClick={retry}>Retry</ToolButton></ErrorMessage>}
           >
@@ -124,8 +133,8 @@ const CVViewer = () => {
               pageNumber={currentPage}
               width={pageWidth || undefined}
               scale={scale}
-              renderTextLayer={false}
-              renderAnnotationLayer={false}
+              renderTextLayer
+              renderAnnotationLayer
             />
           </Document>
         ) : (

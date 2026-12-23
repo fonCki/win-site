@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { sendChatMessage } from '../../../services/chatService';
 import type { ChatMessage } from '../../../services/chatService';
-import { logChat } from '../../../services/analyticsService';
+import { ApiError } from '../../../services/api';
+import { formatMessage } from './formatMessage';
 
 interface ICQProps {
   messages: ChatMessage[];
@@ -50,20 +51,20 @@ const ICQ = ({ messages, setMessages, unreadCount }: ICQProps) => {
     try {
       // Filter history to only include messages after the first user message
       // (Gemini requires history to start with 'user' role)
-      const firstUserIdx = messages.findIndex(m => m.role === 'user');
-      const historyForApi = firstUserIdx >= 0 ? messages.slice(firstUserIdx) : [];
+      // A message whose reply failed is left out together with its notice.
+      const sent = messages.filter((m, i) => !m.local && !(m.role === 'user' && messages[i + 1]?.local));
+      const firstUserIdx = sent.findIndex(m => m.role === 'user');
+      const historyForApi = firstUserIdx >= 0 ? sent.slice(firstUserIdx) : [];
 
       const response = await sendChatMessage(userMessage, historyForApi);
       setMessages(prev => [...prev, { role: 'assistant', content: response }]);
-      // Log chat interaction for analytics
-      logChat(userMessage, response);
-    } catch {
-      const errorResponse = "Oops! Connection lost. Try again in a moment! 📡";
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: errorResponse
-      }]);
-      logChat(userMessage, errorResponse);
+    } catch (error) {
+      const busy = error instanceof ApiError && error.status === 429;
+      const errorResponse = busy
+        ? "I'm chatting with a lot of people right now! Give me a few seconds and try again. ⏳"
+        : "Oops! Connection lost. Try again in a moment! 📡";
+      // A local notice: shown here, never sent back as part of the conversation.
+      setMessages(prev => [...prev, { role: 'assistant', content: errorResponse, local: true }]);
     } finally {
       setIsTyping(false);
     }
@@ -131,7 +132,7 @@ const ICQ = ({ messages, setMessages, unreadCount }: ICQProps) => {
         {messages.map((msg, index) => (
           <MessageBubble key={index} $isUser={msg.role === 'user'}>
             <MessageSender>{msg.role === 'user' ? 'You' : 'Alfonso'}</MessageSender>
-            <MessageText>{msg.content}</MessageText>
+            <MessageText>{msg.role === 'user' ? msg.content : formatMessage(msg.content)}</MessageText>
           </MessageBubble>
         ))}
         {isTyping && (
@@ -379,6 +380,16 @@ const MessageText = styled.div`
   color: #000;
   line-height: 1.4;
   word-wrap: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+
+  p { margin: 0 0 6px; white-space: normal; }
+  p:last-child { margin-bottom: 0; }
+  ul { margin: 0 0 6px 16px; padding: 0; list-style: disc; white-space: normal; }
+  li { margin-bottom: 2px; }
+  strong { font-weight: bold; }
+  em { font-style: italic; }
+  code { font-family: 'Courier New', monospace; background: #d8d8d8; padding: 0 2px; }
 `;
 
 const TypingIndicator = styled.div`

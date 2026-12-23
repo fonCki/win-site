@@ -1,14 +1,31 @@
 import { useState, useRef, useEffect } from 'react';
 import styled, { keyframes } from 'styled-components';
+import { isMuted } from '../../../services/storage';
 
 // Rolling Stones tracks with YouTube video IDs for audio
+// Official uploads that allow embedding. A track that stops being available
+// is skipped automatically (see onError below).
 const TRACKS = [
   { title: "You Can't Always Get What You Want", year: "1969", youtubeId: "oqMl5CRoFdk" },
-  { title: "Out of Time", year: "1966", youtubeId: "2GIOuEBrXII" },
-  { title: "Honky Tonk Women", year: "1969", youtubeId: "bKPwNhPiYJ4" },
+  { title: "Out of Time", year: "1966", youtubeId: "B_0TOCR_OIk" },
+  { title: "Honky Tonk Women", year: "1969", youtubeId: "hqqkGxZ1_8I" },
   { title: "Paint It Black", year: "1966", youtubeId: "O4irXQhgMqg" },
-  { title: "Let It Bleed", year: "1969", youtubeId: "cT-dJvVJyPU" },
-  { title: "It's Only Rock and Roll", year: "1974", youtubeId: "mwvJwKRvnG4" },
+  { title: "Let It Bleed", year: "1969", youtubeId: "4EaYdwLDCew" },
+  { title: "It's Only Rock 'n' Roll", year: "1974", youtubeId: "JGaBlygm0UY" },
+  { title: "Gimme Shelter", year: "1969", youtubeId: "RbmS3tQJ7Os" },
+  { title: "Sympathy for the Devil", year: "1968", youtubeId: "GgnClrx8N2k" },
+  { title: "(I Can't Get No) Satisfaction", year: "1965", youtubeId: "nrIPxlFzDi0" },
+  { title: "Jumpin' Jack Flash", year: "1968", youtubeId: "G3dFpQzu54w" },
+  { title: "Street Fighting Man", year: "1968", youtubeId: "BUt0dZXPFoU" },
+  { title: "Ruby Tuesday", year: "1967", youtubeId: "ADtnUC_ctNk" },
+  { title: "Under My Thumb", year: "1966", youtubeId: "UHcR648Cg3I" },
+  { title: "She's a Rainbow", year: "1967", youtubeId: "6c1BThu95d8" },
+  { title: "Tumbling Dice", year: "1972", youtubeId: "EMoi_m2G6XU" },
+  { title: "Angie", year: "1973", youtubeId: "oWRr03VcA-0" },
+  { title: "Miss You", year: "1978", youtubeId: "WXF0xJsFAiI" },
+  { title: "Beast of Burden", year: "1978", youtubeId: "tuk1NnnMQBA" },
+  { title: "Start Me Up", year: "1981", youtubeId: "7JR10AThY8M" },
+  { title: "Waiting on a Friend", year: "1981", youtubeId: "rvcqZyMS0iY" },
 ];
 
 const MusicPlayer = () => {
@@ -22,6 +39,8 @@ const MusicPlayer = () => {
 
   const playerHostRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef(0);
+  const failuresRef = useRef(0);
+  const [collapsed, setCollapsed] = useState(false);
 
   // Each mount owns its player and callback, including StrictMode remounts.
   useEffect(() => {
@@ -31,7 +50,7 @@ const MusicPlayer = () => {
       intervalRef.current = null;
     };
     const syncMute = () => {
-      if (localStorage.getItem('win95-muted') === 'true') playerRef.current?.mute();
+      if (isMuted()) playerRef.current?.mute();
       else playerRef.current?.unMute();
     };
     const initPlayer = () => {
@@ -43,6 +62,18 @@ const MusicPlayer = () => {
         playerVars: { autoplay: 0, controls: 0 },
         events: {
           onReady: event => { event.target.setVolume(70); syncMute(); },
+          // The video was removed or no longer allows embedding: move on,
+          // but stop after a full lap so a network problem cannot loop forever.
+          onError: event => {
+            if (disposed) return;
+            failuresRef.current += 1;
+            if (failuresRef.current >= TRACKS.length) { setIsPlaying(false); return; }
+            const next = (trackRef.current + 1) % TRACKS.length;
+            trackRef.current = next;
+            setCurrentTrack(next);
+            setElapsed(5);
+            event.target.loadVideoById({ videoId: TRACKS[next].youtubeId, startSeconds: 5 });
+          },
           onStateChange: event => {
             if (disposed) return;
             stopTimer();
@@ -53,6 +84,7 @@ const MusicPlayer = () => {
               setElapsed(5);
               event.target.loadVideoById({ videoId: TRACKS[next].youtubeId, startSeconds: 5 });
             } else if (event.data === window.YT.PlayerState.PLAYING) {
+              failuresRef.current = 0;
               setIsPlaying(true);
               setDuration(event.target.getDuration() || 0);
               intervalRef.current = window.setInterval(() => setElapsed(event.target.getCurrentTime() || 0), 1000);
@@ -172,9 +204,9 @@ const MusicPlayer = () => {
       <PlayerHeader>
         <PlayerTitle>WINAMP</PlayerTitle>
         <PlayerButtons>
-          <MiniButton>_</MiniButton>
-          <MiniButton>□</MiniButton>
-          <MiniButton>×</MiniButton>
+          <MiniButton type="button" title="Hide playlist" aria-label="Hide playlist" onClick={() => setCollapsed(true)}>_</MiniButton>
+          <MiniButton type="button" title="Show playlist" aria-label="Show playlist" onClick={() => setCollapsed(false)}>□</MiniButton>
+          <MiniButton type="button" title="Stop music" aria-label="Stop music" onClick={handleStop}>×</MiniButton>
         </PlayerButtons>
       </PlayerHeader>
 
@@ -230,7 +262,7 @@ const MusicPlayer = () => {
       </Controls>
 
       {/* Playlist */}
-      <Playlist>
+      {!collapsed && <Playlist>
         <PlaylistHeader>
           <PlaylistTitle>🎵 PLAYLIST 🎵</PlaylistTitle>
         </PlaylistHeader>
@@ -247,7 +279,7 @@ const MusicPlayer = () => {
             </PlaylistTrack>
           ))}
         </PlaylistTracks>
-      </Playlist>
+      </Playlist>}
     </PlayerContainer>
   );
 };

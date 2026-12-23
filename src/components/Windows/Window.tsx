@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import styled from 'styled-components';
 import { fitWindow, resizeWindow, TASKBAR_HEIGHT } from './geometry';
+import { showDialog } from '../Desktop/dialogBus';
 
 export interface WindowProps {
   id: string;
@@ -53,6 +54,9 @@ const Window = ({
   const [resizeStart, setResizeStart] = useState({ pointerX: 0, pointerY: 0, ...bounds });
   const windowRef = useRef<HTMLDivElement>(null);
   const restoreBounds = useRef(bounds);
+  const [menuChoice, setOpenMenu] = useState<'file' | 'help' | null>(null);
+  // A menu only stays open while its window is the active one
+  const openMenu = isActive ? menuChoice : null;
 
   // Keep window within viewport on resize
   useEffect(() => {
@@ -171,10 +175,24 @@ const Window = ({
       {/* Menu Bar */}
       {showMenuBar && (
         <MenuBar>
-          <MenuItem>File</MenuItem>
-          <MenuItem>Edit</MenuItem>
-          <MenuItem>View</MenuItem>
-          <MenuItem>Help</MenuItem>
+          <MenuItem as="button" type="button" aria-haspopup="menu" aria-expanded={openMenu === 'file'} onClick={() => setOpenMenu(m => m === 'file' ? null : 'file')}>
+            File
+            {openMenu === 'file' && (
+              <MenuDropdown role="menu">
+                <MenuDropdownItem role="menuitem" onClick={() => onClose(id)}>Close</MenuDropdownItem>
+              </MenuDropdown>
+            )}
+          </MenuItem>
+          <MenuItem as="button" type="button" disabled>Edit</MenuItem>
+          <MenuItem as="button" type="button" disabled>View</MenuItem>
+          <MenuItem as="button" type="button" aria-haspopup="menu" aria-expanded={openMenu === 'help'} onClick={() => setOpenMenu(m => m === 'help' ? null : 'help')}>
+            Help
+            {openMenu === 'help' && (
+              <MenuDropdown role="menu">
+                <MenuDropdownItem role="menuitem" onClick={() => showDialog({ kind: 'about' })}>About Windows 95</MenuDropdownItem>
+              </MenuDropdown>
+            )}
+          </MenuItem>
         </MenuBar>
       )}
 
@@ -320,10 +338,47 @@ const MenuBar = styled.div`
 `;
 
 const MenuItem = styled.span`
+  position: relative;
   padding: 2px 8px;
   font-size: 11px;
   font-family: 'MS Sans Serif', Tahoma, sans-serif;
   cursor: pointer;
+  background: none;
+  border: 0;
+  color: #000;
+
+  &:hover:not(:disabled), &[aria-expanded='true'] {
+    background-color: #000080;
+    color: #fff;
+  }
+
+  &:disabled {
+    color: #808080;
+    text-shadow: 1px 1px 0 #fff;
+    cursor: default;
+  }
+`;
+
+const MenuDropdown = styled.span`
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 5;
+  display: block;
+  min-width: 130px;
+  padding: 2px;
+  background: #c0c0c0;
+  border: 2px solid;
+  border-color: #fff #404040 #404040 #fff;
+  box-shadow: 1px 1px 0 #000;
+  text-align: left;
+`;
+
+const MenuDropdownItem = styled.span`
+  display: block;
+  padding: 3px 16px;
+  color: #000;
+  white-space: nowrap;
 
   &:hover {
     background-color: #000080;
