@@ -40,24 +40,43 @@ const FileIcon = ({ id, icon, label, isSelected, onSelect, onOpen }: FileIconPro
   );
 };
 
-const MyComputerContent = () => {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+interface FolderItem { id: string; icon: string; label: string }
 
-  const items = [
-    { id: 'floppy', icon: '/icons/floppy.svg', label: '3½ Floppy (A:)' },
-    { id: 'c-drive', icon: '/icons/hard-drive.png', label: '(C:)' },
-    { id: 'd-drive', icon: '/icons/cd-drive.png', label: 'New (D:)' },
-    { id: 'control-panel', icon: '/icons/control-panel.svg', label: 'Control Panel' },
-    { id: 'printers', icon: '/icons/printer.png', label: 'Printers' },
-    { id: 'dialup', icon: '/icons/dialup.png', label: 'Dial-Up Networking' },
-  ];
+const COMPUTER_ITEMS: FolderItem[] = [
+  { id: 'floppy', icon: '/icons/floppy.svg', label: '3½ Floppy (A:)' },
+  { id: 'c-drive', icon: '/icons/hard-drive.png', label: '(C:)' },
+  { id: 'd-drive', icon: '/icons/cd-drive.png', label: 'New (D:)' },
+  { id: 'control-panel', icon: '/icons/control-panel.svg', label: 'Control Panel' },
+  { id: 'printers', icon: '/icons/printer.png', label: 'Printers' },
+  { id: 'dialup', icon: '/icons/dialup.png', label: 'Dial-Up Networking' },
+];
+
+// Things Alfonso threw away in the nineties
+const BIN_ITEMS: FolderItem[] = [
+  { id: 'clippy', icon: '/icons/egg-agent.png', label: 'clippy.exe' },
+  { id: 'old-homepage', icon: '/icons/ie-page.png', label: 'old_page.htm' },
+  { id: 'cv-final', icon: '/icons/document.png', label: 'CV_v7.doc' },
+  { id: 'passwords', icon: '/icons/file-text.png', label: 'secret.txt' },
+];
+
+const BIN_MESSAGES: Record<string, { title: string; text: string; icon?: 'error' | 'info' }> = {
+  clippy: { title: 'clippy.exe', icon: 'info', text: 'It looks like you are trying to restore a paperclip. Would you like help with that? (No. That is why it is in here.)' },
+  'old-homepage': { title: 'old_page.htm', icon: 'info', text: 'This page has been under construction since 1997. Please check back soon!' },
+  'cv-final': { title: 'CV_v7.doc', icon: 'info', text: 'An older version. The current CV is on the desktop: open CV.doc.' },
+  passwords: { title: 'secret.txt', text: 'Access is denied.\n\nNice try. hunter2 was never the password.' },
+};
+
+interface FolderViewProps { items?: FolderItem[]; messages?: Record<string, { title: string; text: string; icon?: 'error' | 'info' }> }
+
+const MyComputerContent = ({ items = COMPUTER_ITEMS, messages = OPEN_MESSAGES }: FolderViewProps) => {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const handleSelect = (id: string) => {
     setSelectedId(id === selectedId ? null : id);
   };
 
   const handleOpen = (id: string) => {
-    const message = OPEN_MESSAGES[id];
+    const message = messages[id];
     if (message) showDialog({ kind: 'message', icon: 'error', ...message });
   };
 
@@ -126,5 +145,7 @@ const IconLabel = styled.span<{ $isSelected: boolean }>`
   word-wrap: break-word;
   max-width: 68px;
 `;
+
+export const RecycleBinContent = () => <MyComputerContent items={BIN_ITEMS} messages={BIN_MESSAGES} />;
 
 export default MyComputerContent;

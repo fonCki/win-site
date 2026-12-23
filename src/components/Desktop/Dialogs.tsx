@@ -22,6 +22,19 @@ const RUN_TARGETS: Record<string, { app?: [string, string]; url?: string }> = {
   terminal: { url: 'https://alfonso.ridao.ar' },
 };
 
+// A few things people try. Each one only shows a message.
+const RUN_REPLIES: Record<string, { title: string; text: string; icon?: 'error' | 'info' }> = {
+  'format c:': { title: 'Format - (C:)', text: 'Windows cannot format this drive. Alfonso still needs it. Quit any programs that are using the drive, and reconsider.' },
+  'del *.*': { title: 'Confirm File Delete', text: 'Are you sure? No. No, you are not.' },
+  doom: { title: 'DOOM', text: 'This program requires 4 MB of RAM and a Sound Blaster. Try Minesweeper instead.' },
+  xyzzy: { title: 'xyzzy', icon: 'info', text: 'Nothing happens. (Try it inside Minesweeper.)' },
+  clippy: { title: 'Office Assistant', icon: 'info', text: 'It looks like you are looking for me. I am in the Recycle Bin.' },
+  hello: { title: 'Hello', icon: 'info', text: 'Hello! If you want to talk, Alfonso is on ICQ.' },
+  sudo: { title: 'sudo', text: 'Bad command or file name. This is not that kind of computer.' },
+  regedit: { title: 'Registry Editor', text: 'Registry editing has been disabled by your administrator. (That is Alfonso.)' },
+  '42': { title: '42', icon: 'info', text: 'The answer. Now, what was the question?' },
+};
+
 interface DialogHostProps {
   onOpenApp: (id: string, title: string) => void;
 }
@@ -53,6 +66,9 @@ export const DialogHost = ({ onOpenApp }: DialogHostProps) => {
     const target = RUN_TARGETS[typed];
     if (target?.app) { onOpenApp(target.app[0], target.app[1]); close(); return; }
     if (target?.url) { window.location.assign(target.url); return; }
+    if (typed === 'winver' || typed === 'about') { setRequest({ kind: 'about' }); return; }
+    const reply = Object.prototype.hasOwnProperty.call(RUN_REPLIES, typed) ? RUN_REPLIES[typed] : null;
+    if (reply) { setRequest({ kind: 'message', icon: 'error', ...reply }); return; }
     setRequest({
       kind: 'message', icon: 'error', title: command.trim().slice(0, 40),
       text: `Cannot find the file '${command.trim().slice(0, 60)}' (or one of its components). Make sure the path and filename are correct and that all required libraries are available.`,

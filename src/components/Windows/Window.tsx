@@ -6,6 +6,8 @@ import { showDialog } from '../Desktop/dialogBus';
 export interface WindowProps {
   id: string;
   title: string;
+  // Text shown in the title bar when it differs from the window's name
+  caption?: string;
   icon?: string;
   isActive: boolean;
   isMinimized: boolean;
@@ -26,6 +28,7 @@ export interface WindowProps {
 const Window = ({
   id,
   title,
+  caption,
   icon,
   isActive,
   isMinimized,
@@ -157,7 +160,7 @@ const Window = ({
       <TitleBar $isActive={isActive} onPointerDown={handleHeaderPointerDown} onDoubleClick={handleMaximize}>
         <TitleBarLeft>
           {icon && <TitleBarIcon src={icon} alt="" />}
-          <TitleBarText>{title}</TitleBarText>
+          <TitleBarText>{caption ?? title}</TitleBarText>
         </TitleBarLeft>
         <TitleBarButtons onDoubleClick={e => e.stopPropagation()}>
           <TitleButton onClick={() => onMinimize(id)} title="Minimize">

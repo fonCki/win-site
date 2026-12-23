@@ -185,6 +185,21 @@ const Minesweeper = () => {
     return () => clearInterval(timer);
   }, [gameState, isFirstClick]);
 
+  // The cheat from the original game: type xyzzy, and from then on one pixel
+  // in the top-left corner of the screen is black over a mine, white otherwise.
+  const [cheat, setCheat] = useState(false);
+  const [peek, setPeek] = useState<boolean | null>(null);
+  useEffect(() => {
+    let typed = '';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.length !== 1) return;
+      typed = (typed + event.key.toLowerCase()).slice(-5);
+      if (typed === 'xyzzy') setCheat(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const resetGame = useCallback(() => {
     setBoard(createEmptyBoard());
     setGameState('playing');
@@ -352,7 +367,8 @@ const Minesweeper = () => {
                 onContextMenu={(e) => handleRightClick(e, rowIndex, colIndex)}
                 onPointerDown={(e) => handlePressStart(e, rowIndex, colIndex)}
                 onPointerUp={cancelPress}
-                onPointerLeave={cancelPress}
+                onPointerLeave={() => { cancelPress(); if (cheat) setPeek(null); }}
+                onPointerEnter={() => { if (cheat) setPeek(cell.isMine); }}
                 onPointerCancel={cancelPress}
               >
                 <CellContent $color={getNumberColor(cell.adjacentMines)}>
@@ -364,6 +380,7 @@ const Minesweeper = () => {
         ))}
       </Board>
       </Frame>
+      {cheat && peek !== null && <CheatPixel $mine={peek} aria-hidden="true" />}
       {gameState === 'won' && <WinMessage>You Win!</WinMessage>}
     </GameContainer>
   );
@@ -500,6 +517,16 @@ const Cell = styled.div<{ $revealed: boolean; $mine: boolean }>`
 
 const CellContent = styled.span<{ $color: string }>`
   color: ${props => props.$color};
+`;
+
+const CheatPixel = styled.div<{ $mine: boolean }>`
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  z-index: 100001;
+  background: ${p => (p.$mine ? '#000' : '#fff')};
 `;
 
 const WinMessage = styled.div`

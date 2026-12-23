@@ -119,9 +119,15 @@ const ICQ = ({ messages, setMessages, unreadCount }: ICQProps) => {
 
         <WideButton
           type="button"
+          onClick={() => showDialog({ kind: 'message', title: 'System Notice', icon: 'info', text: 'Welcome to ICQ! You have no new system messages. Remember: never give your password to anyone, not even to someone who says they are from ICQ.' })}
+        >
+          <NoticeIcon aria-hidden="true" /> System Notice
+        </WideButton>
+        <WideButton
+          type="button"
           onClick={() => showDialog({ kind: 'message', title: 'ICQ', icon: 'info', text: 'The ICQ directory is not reachable from this computer. Alfonso is already on your list. Double-click his name to send a message.' })}
         >
-          Add/Find Users
+          <FindIcon aria-hidden="true" /> Add/Find Users
         </WideButton>
         <BottomRow>
           <MenuButton
@@ -346,6 +352,43 @@ const WideButton = styled.button`
   ${buttonBase}
   flex-shrink: 0;
   width: 100%;
+`;
+
+const NoticeIcon = styled.span`
+  width: 14px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 1px solid #000;
+  background: linear-gradient(#fff 0 3px, #000080 3px 4px, #fff 4px 6px, #000080 6px 7px, #fff 7px);
+`;
+
+const FindIcon = styled.span`
+  position: relative;
+  width: 14px;
+  height: 14px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 1px;
+    top: 1px;
+    width: 7px;
+    height: 7px;
+    border: 2px solid #000080;
+    border-radius: 50%;
+    background: #c8e8ff;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 9px;
+    top: 8px;
+    width: 2px;
+    height: 6px;
+    background: #000;
+    transform: rotate(-45deg);
+  }
 `;
 
 const BottomRow = styled.div`

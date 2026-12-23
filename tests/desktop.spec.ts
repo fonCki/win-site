@@ -279,3 +279,32 @@ test('touch opens desktop icons and mute survives reload', async ({ page }, info
   await boot(page);
   await expect(page.getByTitle('Click to unmute', { exact: true })).toBeVisible();
 });
+
+test('hidden extras: key sequence, Run replies, Recycle Bin and the Minesweeper pixel', async ({ page }) => {
+  await boot(page);
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(key);
+  const crash = page.getByRole('alertdialog', { name: 'Windows', exact: true });
+  await expect(crash).toContainText('A fatal exception 0E');
+  await page.clock.runFor(500);
+  await page.keyboard.press('Enter');
+  await expect(crash).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Run', exact: true }).click();
+  await page.locator('#run-command').fill('format c:');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alertdialog', { name: 'Format - (C:)', exact: true })).toContainText('Alfonso still needs it');
+  await page.keyboard.press('Escape');
+
+  const bin = await openApp(page, 'Recycle Bin');
+  await expect(bin.getByText('4 object(s)', { exact: true })).toBeVisible();
+  await bin.getByRole('button', { name: 'clippy.exe', exact: true }).dblclick();
+  await expect(page.getByRole('alertdialog', { name: 'clippy.exe', exact: true })).toContainText('paperclip');
+  await page.keyboard.press('Escape');
+  await bin.getByTitle('Close', { exact: true }).click();
+
+  const mines = await openApp(page, 'Minesweeper');
+  await page.keyboard.type('xyzzy');
+  await mines.getByRole('button', { name: 'Row 1, column 1', exact: true }).hover();
+  await expect(mines.locator('div[aria-hidden="true"]').last()).toHaveCSS('width', '2px');
+});
