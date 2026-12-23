@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import styled, { keyframes } from 'styled-components';
+import { showDialog } from '../../Desktop/dialogBus';
 import { sendChatMessage } from '../../../services/chatService';
 import type { ChatMessage } from '../../../services/chatService';
 import { ApiError } from '../../../services/api';
@@ -10,6 +11,12 @@ interface ICQProps {
   setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
   unreadCount: number;
 }
+
+const UIN = '33809676';
+const FLOWER = '/icons/icq-flower.svg';
+
+const clock = (time?: number) =>
+  time ? new Date(time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
 
 const ICQ = ({ messages, setMessages, unreadCount }: ICQProps) => {
   const [inputValue, setInputValue] = useState('');
@@ -29,11 +36,11 @@ const ICQ = ({ messages, setMessages, unreadCount }: ICQProps) => {
   useEffect(() => {
     if (messages.length > 0) return;
 
-    const welcomeMessage = "Hey! Welcome to my Windows 95 site! I'm Alfonso's digital twin. Feel free to ask me anything about Alfonso, his projects, or just chat! 🌸";
+    const welcomeMessage = "Hey! Welcome to my Windows 95 site! I'm Alfonso's digital twin. Feel free to ask me anything about Alfonso, his projects, or just chat! :-)";
 
     // Simulate Alfonso sending the first message
     const timer = setTimeout(() => {
-      setMessages(prev => prev.length ? prev : [{ role: 'assistant', content: welcomeMessage }]);
+      setMessages(prev => prev.length ? prev : [{ role: 'assistant', content: welcomeMessage, time: Date.now() }]);
     }, 1000);
     return () => clearTimeout(timer);
   }, [messages.length, setMessages]);
@@ -44,7 +51,7 @@ const ICQ = ({ messages, setMessages, unreadCount }: ICQProps) => {
     const userMessage = inputValue.trim();
     setInputValue('');
 
-    const newMessages: ChatMessage[] = [...messages, { role: 'user', content: userMessage }];
+    const newMessages: ChatMessage[] = [...messages, { role: 'user', content: userMessage, time: Date.now() }];
     setMessages(newMessages);
     setIsTyping(true);
 
@@ -54,17 +61,19 @@ const ICQ = ({ messages, setMessages, unreadCount }: ICQProps) => {
       // A message whose reply failed is left out together with its notice.
       const sent = messages.filter((m, i) => !m.local && !(m.role === 'user' && messages[i + 1]?.local));
       const firstUserIdx = sent.findIndex(m => m.role === 'user');
-      const historyForApi = firstUserIdx >= 0 ? sent.slice(firstUserIdx) : [];
+      // The server keeps at most 20 earlier turns, so more is never sent.
+      let historyForApi = firstUserIdx >= 0 ? sent.slice(firstUserIdx).slice(-20) : [];
+      while (historyForApi.length && historyForApi[0].role !== 'user') historyForApi = historyForApi.slice(1);
 
       const response = await sendChatMessage(userMessage, historyForApi);
-      setMessages(prev => [...prev, { role: 'assistant', content: response }]);
+      setMessages(prev => [...prev, { role: 'assistant', content: response, time: Date.now() }]);
     } catch (error) {
       const busy = error instanceof ApiError && error.status === 429;
       const errorResponse = busy
         ? "I'm chatting with a lot of people right now! Give me a few seconds and try again. ⏳"
         : "Oops! Connection lost. Try again in a moment! 📡";
       // A local notice: shown here, never sent back as part of the conversation.
-      setMessages(prev => [...prev, { role: 'assistant', content: errorResponse, local: true }]);
+      setMessages(prev => [...prev, { role: 'assistant', content: errorResponse, local: true, time: Date.now() }]);
     } finally {
       setIsTyping(false);
     }
@@ -82,84 +91,103 @@ const ICQ = ({ messages, setMessages, unreadCount }: ICQProps) => {
   };
 
   if (!showChat) {
-    // Contact List View
+    // Contact list
     return (
       <ICQContainer>
-        <ICQHeader>
-          <FlowerIcon>🌸</FlowerIcon>
-          <HeaderTitle>ICQ</HeaderTitle>
-        </ICQHeader>
+        <ListArea>
+          <Divider><span>Online</span></Divider>
+          <Contact
+            role="button"
+            tabIndex={0}
+            $blink={unreadCount > 0}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleContactClick(); } }}
+            onClick={handleContactClick}
+            onDoubleClick={handleContactClick}
+          >
+            {unreadCount > 0 ? <Envelope aria-hidden="true" /> : <Flower src={FLOWER} alt="" />}
+            <ContactName>Alfonso</ContactName>
+            {unreadCount > 0 && <Unread aria-label={`${unreadCount} new`}>({unreadCount})</Unread>}
+          </Contact>
+          <Divider><span>Offline</span></Divider>
+          {['CyberDude_1997', 'WebMistress', 'xX_Neo_Xx'].map(name => (
+            <Contact key={name} $offline aria-disabled="true">
+              <Flower src={FLOWER} alt="" $offline />
+              <ContactName>{name}</ContactName>
+            </Contact>
+          ))}
+        </ListArea>
 
-        <ContactListArea>
-          <GroupHeader>
-            <GroupArrow>▼</GroupArrow>
-            <GroupName>Online</GroupName>
-          </GroupHeader>
-
-          <ContactItem role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleContactClick(); } }} onClick={handleContactClick} $online>
-            <ContactFlower $online>🌸</ContactFlower>
-            <ContactInfo>
-              <ContactName>Alfonso</ContactName>
-              <ContactICQ>33809676</ContactICQ>
-            </ContactInfo>
-            {unreadCount > 0 && <NewMessageBadge>{unreadCount}</NewMessageBadge>}
-          </ContactItem>
-        </ContactListArea>
-
-        <ICQFooter>
-          <StatusIndicator $online />
-          <StatusText>Online</StatusText>
-        </ICQFooter>
+        <WideButton
+          type="button"
+          onClick={() => showDialog({ kind: 'message', title: 'ICQ', icon: 'info', text: 'The ICQ directory is not reachable from this computer. Alfonso is already on your list. Double-click his name to send a message.' })}
+        >
+          Add/Find Users
+        </WideButton>
+        <BottomRow>
+          <MenuButton
+            type="button"
+            onClick={() => showDialog({ kind: 'message', title: 'About ICQ', icon: 'info', text: `ICQ - I Seek You. Logged in as Guest. Your contact Alfonso (ICQ# ${UIN}) is online.` })}
+          >
+            <Flower src={FLOWER} alt="" /> <b>ICQ</b>
+          </MenuButton>
+          <StatusButton aria-label="Status: Online">
+            <Flower src={FLOWER} alt="" /> Online
+          </StatusButton>
+        </BottomRow>
       </ICQContainer>
     );
   }
 
-  // Chat View
+  // Message window
   return (
     <ICQContainer>
-      <ChatHeader>
-        <BackButton aria-label="Back to contacts" onClick={() => setShowChat(false)}>←</BackButton>
-        <ChatHeaderInfo>
-          <ContactFlower $online style={{ fontSize: '16px' }}>🌸</ContactFlower>
-          <ChatHeaderText>
-            <ChatHeaderName>Alfonso</ChatHeaderName>
-            <ChatHeaderStatus>Online - 33809676</ChatHeaderStatus>
-          </ChatHeaderText>
-        </ChatHeaderInfo>
-      </ChatHeader>
+      <ToRow>
+        <ToLabel>To:</ToLabel>
+        <Flower src={FLOWER} alt="" />
+        <ToField title="Nick">Alfonso</ToField>
+        <ToLabel>ICQ#</ToLabel>
+        <ToField title="ICQ number">{UIN}</ToField>
+      </ToRow>
 
-      <MessagesArea>
+      <History aria-live="polite">
         {messages.map((msg, index) => (
-          <MessageBubble key={index} $isUser={msg.role === 'user'}>
-            <MessageSender>{msg.role === 'user' ? 'You' : 'Alfonso'}</MessageSender>
+          <Entry key={index}>
+            <EntryHead $isUser={msg.role === 'user'}>
+              {msg.role === 'user' ? 'You' : 'Alfonso'}{msg.time ? ` (${clock(msg.time)})` : ''}:
+            </EntryHead>
             <MessageText>{msg.role === 'user' ? msg.content : formatMessage(msg.content)}</MessageText>
-          </MessageBubble>
+          </Entry>
         ))}
         {isTyping && (
           <TypingIndicator>
             <TypingDot style={{ animationDelay: '0ms' }} />
             <TypingDot style={{ animationDelay: '150ms' }} />
             <TypingDot style={{ animationDelay: '300ms' }} />
-            <TypingText>Alfonso is typing...</TypingText>
+            <TypingText>Alfonso is typing a message...</TypingText>
           </TypingIndicator>
         )}
         <div ref={messagesEndRef} />
-      </MessagesArea>
+      </History>
 
-      <InputArea>
-        <MessageInput
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          onKeyDown={handleKeyPress}
-          maxLength={1000}
-          aria-label="Message Alfonso"
-          placeholder="Type a message..."
-          disabled={isTyping}
-        />
-        <SendButton onClick={handleSendMessage} disabled={isTyping || !inputValue.trim()}>
+      <EnterLabel>
+        <span>Enter Message:</span>
+        <span>Chars: {inputValue.length}</span>
+      </EnterLabel>
+      <MessageInput
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        onKeyDown={handleKeyPress}
+        maxLength={1000}
+        rows={3}
+        aria-label="Message Alfonso"
+        disabled={isTyping}
+      />
+      <ButtonRow>
+        <DialogButton type="button" aria-label="Back to contacts" onClick={() => setShowChat(false)}>Contacts</DialogButton>
+        <DialogButton type="button" $primary onClick={handleSendMessage} disabled={isTyping || !inputValue.trim()}>
           Send
-        </SendButton>
-      </InputArea>
+        </DialogButton>
+      </ButtonRow>
     </ICQContainer>
   );
 };
@@ -167,218 +195,228 @@ const ICQ = ({ messages, setMessages, unreadCount }: ICQProps) => {
 // Animations
 const bounce = keyframes`
   0%, 80%, 100% { transform: translateY(0); }
-  40% { transform: translateY(-6px); }
+  40% { transform: translateY(-3px); }
 `;
 
-const pulse = keyframes`
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+const blink = keyframes`
+  0%, 49% { visibility: visible; }
+  50%, 100% { visibility: hidden; }
 `;
 
-// Styled Components
+const raised = `
+  background: #c0c0c0;
+  border: 2px solid;
+  border-color: #fff #000 #000 #fff;
+  box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf;
+`;
+
+const sunken = `
+  border: 2px solid;
+  border-color: #808080 #fff #fff #808080;
+  box-shadow: inset 1px 1px 0 #000;
+`;
+
 const ICQContainer = styled.div`
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: linear-gradient(180deg, #f0f0f0 0%, #d4d4d4 100%);
-  font-family: 'MS Sans Serif', Tahoma, sans-serif;
-`;
-
-const ICQHeader = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: linear-gradient(180deg, #89c489 0%, #5a9a5a 100%);
-  border-bottom: 2px solid #3d6b3d;
-`;
-
-const FlowerIcon = styled.span`
-  font-size: 24px;
-`;
-
-const HeaderTitle = styled.span`
-  color: #fff;
-  font-size: 16px;
-  font-weight: bold;
-  text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
-`;
-
-const ContactListArea = styled.div`
-  flex: 1;
-  overflow-y: auto;
-  background: #fff;
-  border: 2px inset #808080;
-  margin: 8px;
-`;
-
-const GroupHeader = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  background: #e8e8e8;
-  border-bottom: 1px solid #c0c0c0;
+  min-height: 0;
+  padding: 3px;
+  gap: 3px;
+  background: #c0c0c0;
   font-size: 11px;
-  font-weight: bold;
-`;
-
-const GroupArrow = styled.span`
-  font-size: 8px;
-`;
-
-const GroupName = styled.span`
-  color: #006400;
-`;
-
-const ContactItem = styled.div<{ $online?: boolean }>`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  cursor: pointer;
-  border-bottom: 1px solid #e0e0e0;
-
-  &:hover {
-    background: #e8f4e8;
-  }
-`;
-
-const ContactFlower = styled.span<{ $online?: boolean }>`
-  font-size: 20px;
-  filter: ${props => props.$online ? 'none' : 'grayscale(100%)'};
-`;
-
-const ContactInfo = styled.div`
-  flex: 1;
-`;
-
-const ContactName = styled.div`
-  font-size: 12px;
-  font-weight: bold;
   color: #000;
 `;
 
-const ContactICQ = styled.div`
-  font-size: 10px;
-  color: #666;
-`;
-
-const NewMessageBadge = styled.div`
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  background: #ff0000;
-  color: #fff;
-  border-radius: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: bold;
-  animation: ${pulse} 1s infinite;
-`;
-
-const ICQFooter = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: #d4d4d4;
-  border-top: 1px solid #fff;
-`;
-
-const StatusIndicator = styled.div<{ $online?: boolean }>`
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: ${props => props.$online ? '#00ff00' : '#808080'};
-  border: 1px solid ${props => props.$online ? '#006400' : '#404040'};
-`;
-
-const StatusText = styled.span`
-  font-size: 11px;
-  color: #333;
-`;
-
-// Chat View Styles
-const ChatHeader = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: linear-gradient(180deg, #89c489 0%, #5a9a5a 100%);
-  border-bottom: 2px solid #3d6b3d;
-`;
-
-const BackButton = styled.button`
-  width: 24px;
-  height: 24px;
-  background: #c0c0c0;
-  border: 2px outset #fff;
-  cursor: pointer;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  &:active {
-    border-style: inset;
-  }
-`;
-
-const ChatHeaderInfo = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-`;
-
-const ChatHeaderText = styled.div``;
-
-const ChatHeaderName = styled.div`
-  color: #fff;
-  font-size: 12px;
-  font-weight: bold;
-  text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
-`;
-
-const ChatHeaderStatus = styled.div`
-  color: #e0ffe0;
-  font-size: 10px;
-`;
-
-const MessagesArea = styled.div`
+const ListArea = styled.div`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px;
   background: #fff;
-  border: 2px inset #808080;
-  margin: 8px;
+  padding: 2px 0 6px;
+  ${sunken}
 `;
 
-const MessageBubble = styled.div<{ $isUser: boolean }>`
-  max-width: 80%;
-  margin-bottom: 12px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: ${props => props.$isUser ? '#dcf8c6' : '#e8e8e8'};
-  margin-left: ${props => props.$isUser ? 'auto' : '0'};
-  margin-right: ${props => props.$isUser ? '0' : 'auto'};
-  border: 1px solid ${props => props.$isUser ? '#a8d88a' : '#c0c0c0'};
-`;
-
-const MessageSender = styled.div`
-  font-size: 10px;
+const Divider = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 4px 3px;
+  color: #000080;
   font-weight: bold;
-  color: #006400;
-  margin-bottom: 4px;
+
+  &::before, &::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    border-top: 1px solid #808080;
+    border-bottom: 1px solid #dfdfdf;
+  }
+`;
+
+const Contact = styled.div<{ $offline?: boolean; $blink?: boolean }>`
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  min-height: 20px;
+  cursor: ${p => (p.$offline ? 'default' : 'pointer')};
+  color: ${p => (p.$offline ? '#c00000' : '#0000c0')};
+  outline: none;
+
+  ${p => !p.$offline && `
+    &:hover, &:focus-visible { background: #000080; color: #fff; }
+  `}
+
+  @media (pointer: coarse) {
+    min-height: 32px;
+  }
+`;
+
+const Flower = styled.img<{ $offline?: boolean }>`
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  image-rendering: auto;
+  filter: ${p => (p.$offline ? 'grayscale(1) brightness(1.25) contrast(0.8)' : 'none')};
+`;
+
+const Envelope = styled.span`
+  width: 16px;
+  height: 12px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 1px solid #000;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1px), #000 calc(50% - 1px), #000 50%, transparent 50%) left top / 50% 60% no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 1px), #000 calc(50% - 1px), #000 50%, transparent 50%) right top / 50% 60% no-repeat,
+    #ffff80;
+  animation: ${blink} 1s steps(1) infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const ContactName = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const Unread = styled.span`
+  font-weight: bold;
+`;
+
+const buttonBase = `
+  ${raised}
+  font: inherit;
+  color: #000;
+  min-height: 23px;
+  padding: 2px 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+
+  &:active:not(:disabled) {
+    border-color: #000 #fff #fff #000;
+    box-shadow: inset 1px 1px 0 #808080;
+    padding: 3px 7px 1px 9px;
+  }
+
+  &:focus-visible {
+    outline: 1px dotted #000;
+    outline-offset: -5px;
+  }
+
+  &:disabled {
+    color: #808080;
+    text-shadow: 1px 1px 0 #fff;
+    cursor: default;
+  }
+
+  @media (pointer: coarse) {
+    min-height: 34px;
+  }
+`;
+
+const WideButton = styled.button`
+  ${buttonBase}
+  flex-shrink: 0;
+  width: 100%;
+`;
+
+const BottomRow = styled.div`
+  display: flex;
+  flex-shrink: 0;
+  gap: 3px;
+`;
+
+const MenuButton = styled.button`
+  ${buttonBase}
+  flex: 0 0 auto;
+`;
+
+const StatusButton = styled.div`
+  ${sunken}
+  flex: 1;
+  min-height: 23px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px;
+  background: #c0c0c0;
+`;
+
+// Message window
+const ToRow = styled.div`
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 2px 1px;
+`;
+
+const ToLabel = styled.span`
+  flex-shrink: 0;
+`;
+
+const ToField = styled.span`
+  ${sunken}
+  background: #fff;
+  padding: 1px 4px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const History = styled.div`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 6px;
+  background: #fff;
+  ${sunken}
+`;
+
+const Entry = styled.div`
+  margin-bottom: 8px;
+`;
+
+const EntryHead = styled.div<{ $isUser: boolean }>`
+  font-weight: bold;
+  color: ${p => (p.$isUser ? '#c00000' : '#0000c0')};
+  margin-bottom: 1px;
 `;
 
 const MessageText = styled.div`
   font-size: 12px;
   color: #000;
-  line-height: 1.4;
+  line-height: 1.35;
   word-wrap: break-word;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -389,73 +427,77 @@ const MessageText = styled.div`
   li { margin-bottom: 2px; }
   strong { font-weight: bold; }
   em { font-style: italic; }
-  code { font-family: 'Courier New', monospace; background: #d8d8d8; padding: 0 2px; }
+  code { font-family: 'Courier New', monospace; background: #e0e0e0; padding: 0 2px; }
 `;
 
 const TypingIndicator = styled.div`
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 8px;
-  color: #666;
+  gap: 3px;
+  color: #808080;
 `;
 
 const TypingDot = styled.div`
-  width: 6px;
-  height: 6px;
-  background: #666;
-  border-radius: 50%;
+  width: 4px;
+  height: 4px;
+  background: #808080;
   animation: ${bounce} 0.6s infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 const TypingText = styled.span`
-  font-size: 11px;
   margin-left: 4px;
   font-style: italic;
 `;
 
-const InputArea = styled.div`
+const EnterLabel = styled.div`
   display: flex;
   flex-shrink: 0;
-  gap: 8px;
-  padding: 8px;
-  background: #d4d4d4;
-  border-top: 1px solid #fff;
+  justify-content: space-between;
+  padding: 1px 2px 0;
 `;
 
-const MessageInput = styled.input`
-  flex: 1;
-  min-width: 0;
-  padding: 6px 8px;
+const MessageInput = styled.textarea`
+  flex-shrink: 0;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  padding: 3px 4px;
+  font: inherit;
   font-size: 12px;
-  border: 2px inset #808080;
-  font-family: 'MS Sans Serif', Tahoma, sans-serif;
+  background: #fff;
+  color: #000;
+  border-radius: 0;
+  ${sunken}
 
   &:focus {
     outline: none;
   }
 
   &:disabled {
-    background: #e0e0e0;
+    background: #c0c0c0;
+  }
+
+  @media (pointer: coarse) {
+    font-size: 16px;
   }
 `;
 
-const SendButton = styled.button`
-  padding: 6px 16px;
-  font-size: 11px;
-  background: #c0c0c0;
-  border: 2px outset #fff;
-  cursor: pointer;
-  font-family: 'MS Sans Serif', Tahoma, sans-serif;
+const ButtonRow = styled.div`
+  display: flex;
+  flex-shrink: 0;
+  justify-content: space-between;
+  gap: 6px;
+`;
 
-  &:active:not(:disabled) {
-    border-style: inset;
-  }
-
-  &:disabled {
-    color: #808080;
-    cursor: not-allowed;
-  }
+const DialogButton = styled.button<{ $primary?: boolean }>`
+  ${buttonBase}
+  min-width: 75px;
+  ${p => p.$primary && 'outline: 1px solid #000; outline-offset: 0;'}
 `;
 
 export default ICQ;

@@ -266,8 +266,8 @@ const TitleBar = styled.div<{ $isActive: boolean }>`
   touch-action: none;
   padding: 2px 2px 2px 3px;
   background: ${props => props.$isActive
-    ? 'linear-gradient(90deg, #000080, #1084d0)'
-    : 'linear-gradient(90deg, #808080, #b0b0b0)'};
+    ? '#000080'
+    : '#808080'};
   cursor: move;
   user-select: none;
 `;

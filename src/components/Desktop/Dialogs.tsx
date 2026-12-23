@@ -78,7 +78,7 @@ export const DialogHost = ({ onOpenApp }: DialogHostProps) => {
         {request.kind === 'message' && (
           <>
             <BoxBody>
-              <BoxIcon aria-hidden="true">{request.icon === 'error' ? '❌' : 'ℹ️'}</BoxIcon>
+              <BoxIcon src={request.icon === 'error' ? '/icons/msg-error.png' : '/icons/msg-info.png'} alt="" />
               <p>{request.text}</p>
             </BoxBody>
             <BoxButtons><BoxButton data-default onClick={close}>OK</BoxButton></BoxButtons>
@@ -88,7 +88,7 @@ export const DialogHost = ({ onOpenApp }: DialogHostProps) => {
         {request.kind === 'about' && (
           <>
             <BoxBody>
-              <BoxIcon aria-hidden="true">🪟</BoxIcon>
+              <BoxIcon src="/icons/start.png" alt="" />
               <div>
                 <p><strong>Windows 95 portfolio</strong></p>
                 <p>A retro desktop by Alfonso Ridao. Double-click the icons, chat on ICQ, read the CV or type a name into Start → Run.</p>
@@ -102,7 +102,7 @@ export const DialogHost = ({ onOpenApp }: DialogHostProps) => {
         {request.kind === 'run' && (
           <form onSubmit={e => { e.preventDefault(); run(); }}>
             <BoxBody>
-              <BoxIcon aria-hidden="true">📋</BoxIcon>
+              <BoxIcon src="/icons/sm-run.png" alt="" />
               <div>
                 <p>Type the name of a program, and Windows will open it for you. Try <em>icq</em>, <em>iexplore</em>, <em>cv</em>, <em>winmine</em> or <em>command</em>.</p>
                 <RunRow>
@@ -180,9 +180,11 @@ const BoxBody = styled.div`
   em { font-style: italic; }
 `;
 
-const BoxIcon = styled.div`
-  font-size: 26px;
-  line-height: 1;
+const BoxIcon = styled.img`
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
 `;
 
 const BoxButtons = styled.div`

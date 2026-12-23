@@ -100,7 +100,7 @@ const Taskbar = ({ openWindows, startMenuOpen, onStartClick, onWindowClick, onIC
           {icqUnreadCount > 0 && <ICQBadge>{icqUnreadCount}</ICQBadge>}
         </ICQIcon>
         <SpeakerIcon onClick={toggleMute} title={isMuted ? 'Click to unmute' : 'Click to mute'}>
-          {isMuted ? '🔇' : '🔊'}
+          <img src={isMuted ? '/icons/tray-speaker-muted.png' : '/icons/tray-speaker.png'} alt="" width={16} height={16} style={{ imageRendering: 'pixelated', display: 'block' }} />
         </SpeakerIcon>
         <Clock>{formatTime(time)}</Clock>
       </SystemTray>

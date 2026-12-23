@@ -211,12 +211,12 @@ test('Minesweeper flags and unflags a cell with the right button', async ({ page
   const [, row, col] = /Row (\d), column (\d)/.exec(label)!;
   const target = cell(Number(row), Number(col));
   await target.click({ button: 'right' });
-  await expect(dialog.getByText('🚩')).toHaveCount(1);
+  await expect(dialog.getByRole('button', { name: /, flagged$/ })).toHaveCount(1);
   // A flagged cell is protected from an accidental click.
   await target.click();
-  await expect(dialog.getByText('🚩')).toHaveCount(1);
+  await expect(dialog.getByRole('button', { name: /, flagged$/ })).toHaveCount(1);
   await target.click({ button: 'right' });
-  await expect(dialog.getByText('🚩')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: /, flagged$/ })).toHaveCount(0);
 });
 
 test('guestbook loads despite visit failure, validates, submits and handles rejection', async ({ page, api }) => {

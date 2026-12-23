@@ -156,7 +156,7 @@ const BrowserContent = () => {
           )}
         </StatusSection>
         <StatusSection $flex={1}>
-          <ZoneIcon>🌐</ZoneIcon>
+          <ZoneIcon src="/icons/internet.png" alt="" />
           Internet zone
         </StatusSection>
       </StatusBarContainer>
@@ -238,11 +238,31 @@ const Container = styled.div`
   font-size: 11px;
 `;
 
+
+// The raised double bar at the left edge of each Explorer band
+const grip = `
+  position: relative;
+  padding-left: 12px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    bottom: 3px;
+    width: 6px;
+    background:
+      linear-gradient(90deg, #fff 0 1px, #c0c0c0 1px 2px, #808080 2px 3px, transparent 3px) left / 3px 100% no-repeat,
+      linear-gradient(90deg, #fff 0 1px, #c0c0c0 1px 2px, #808080 2px 3px, transparent 3px) right / 3px 100% no-repeat;
+  }
+`;
+
 const MenuBar = styled.div`
   display: flex;
   padding: 2px 0;
   background-color: #c0c0c0;
   border-bottom: 1px solid #808080;
+  ${grip}
 `;
 
 const MenuBarItem = styled.span`
@@ -261,8 +281,10 @@ const Toolbar = styled.div`
   align-items: flex-start;
   padding: 2px 4px;
   background-color: #c0c0c0;
+  border-top: 1px solid #fff;
   border-bottom: 1px solid #808080;
   min-height: 50px;
+  ${grip}
 `;
 
 const ToolbarSection = styled.div`
@@ -355,6 +377,7 @@ const AddressBarContainer = styled.div`
   background-color: #c0c0c0;
   border-bottom: 1px solid #808080;
   gap: 4px;
+  ${grip}
 `;
 
 const AddressLabel = styled.span`
@@ -498,8 +521,11 @@ const StatusIconSmall = styled.img`
   image-rendering: pixelated;
 `;
 
-const ZoneIcon = styled.span`
-  font-size: 12px;
+const ZoneIcon = styled.img`
+  width: 14px;
+  height: 14px;
+  margin-right: 3px;
+  vertical-align: -3px;
 `;
 
 export default BrowserContent;

@@ -220,7 +220,7 @@ const Desktop = () => {
           }
           initialSize={
             windowInfo.id === 'homepage' ? { width: 800, height: 550 } :
-            windowInfo.id === 'minesweeper' ? { width: 242, height: 308 } :
+            windowInfo.id === 'minesweeper' ? { width: 246, height: 322 } :
             windowInfo.id === 'cv-doc' ? { width: 650, height: 500 } :
             windowInfo.id === 'icq' ? { width: 300, height: 450 } :
             undefined

@@ -29,11 +29,11 @@ const StartMenu = ({ isOpen, onClose, onOpenApp }: StartMenuProps) => {
   if (!isOpen) return null;
 
   const programsItems: MenuItem[] = [
-    { id: 'icq', title: 'ICQ', icon: '🌸' },
-    { id: 'homepage', title: "Fonchi's Homepage", icon: '🌐' },
-    { id: 'my-computer', title: 'My Computer', icon: '💻' },
-    { id: 'cv-doc', title: 'CV.doc', icon: '📄' },
-    { id: 'minesweeper', title: 'Minesweeper', icon: '💣' },
+    { id: 'icq', title: 'ICQ', icon: '/icons/icq-flower.svg' },
+    { id: 'homepage', title: "Fonchi's Homepage", icon: '/icons/internet.png' },
+    { id: 'my-computer', title: 'My Computer', icon: '/icons/my-computer.png' },
+    { id: 'cv-doc', title: 'CV.doc', icon: '/icons/document.png' },
+    { id: 'minesweeper', title: 'Minesweeper', icon: '/icons/minesweeper.png' },
   ];
 
   const handleItemClick = (item: MenuItem) => {
@@ -62,8 +62,7 @@ const StartMenu = ({ isOpen, onClose, onOpenApp }: StartMenuProps) => {
       {/* Windows 95 Banner */}
       <Banner>
         <BannerText>
-          <span style={{ fontWeight: 'bold' }}>Windows</span>
-          <span style={{ fontWeight: 'normal' }}>95</span>
+          <b>Windows</b><span>95</span>
         </BannerText>
       </Banner>
 
@@ -80,7 +79,7 @@ const StartMenu = ({ isOpen, onClose, onOpenApp }: StartMenuProps) => {
           onMouseEnter={() => setActiveSubmenu('programs')}
           onMouseLeave={() => setActiveSubmenu(null)}
         >
-          <MenuIcon>📁</MenuIcon>
+          <MenuIcon src="/icons/sm-programs.png" alt="" />
           <MenuLabel>Programs</MenuLabel>
           <MenuArrow>▶</MenuArrow>
 
@@ -88,7 +87,7 @@ const StartMenu = ({ isOpen, onClose, onOpenApp }: StartMenuProps) => {
             <Submenu role="menu" aria-label="Programs">
               {programsItems.map((item) => (
                 <SubmenuItem aria-label={item.title} role="menuitem" tabIndex={0} key={item.id} onClick={e => { e.stopPropagation(); handleItemClick(item); }}>
-                  <MenuIcon>{item.icon}</MenuIcon>
+                  <SmallIcon src={item.icon} alt="" />
                   <MenuLabel>{item.title}</MenuLabel>
                 </SubmenuItem>
               ))}
@@ -97,34 +96,34 @@ const StartMenu = ({ isOpen, onClose, onOpenApp }: StartMenuProps) => {
         </MenuItemRow>
 
         {/* Documents */}
-        <MenuItemRow role="menuitem" tabIndex={0} onClick={() => handleItemClick({ id: 'cv-doc', title: 'CV.doc', icon: '📄' })}>
-          <MenuIcon>📂</MenuIcon>
+        <MenuItemRow role="menuitem" tabIndex={0} onClick={() => handleItemClick({ id: 'cv-doc', title: 'CV.doc', icon: '/icons/document.png' })}>
+          <MenuIcon src="/icons/sm-documents.png" alt="" />
           <MenuLabel>Documents</MenuLabel>
         </MenuItemRow>
 
         {/* Settings */}
         <MenuItemRow $disabled>
-          <MenuIcon>⚙️</MenuIcon>
+          <MenuIcon src="/icons/sm-settings.png" alt="" />
           <MenuLabel>Settings</MenuLabel>
           <MenuArrow>▶</MenuArrow>
         </MenuItemRow>
 
         {/* Find */}
         <MenuItemRow $disabled>
-          <MenuIcon>🔍</MenuIcon>
+          <MenuIcon src="/icons/sm-find.png" alt="" />
           <MenuLabel>Find</MenuLabel>
           <MenuArrow>▶</MenuArrow>
         </MenuItemRow>
 
         {/* Help */}
         <MenuItemRow role="menuitem" tabIndex={0} aria-label="Help" onClick={() => { logClick('start-menu', 'help'); showDialog({ kind: 'about' }); onClose(); }}>
-          <MenuIcon>❓</MenuIcon>
+          <MenuIcon src="/icons/sm-help.png" alt="" />
           <MenuLabel>Help</MenuLabel>
         </MenuItemRow>
 
         {/* Run */}
         <MenuItemRow role="menuitem" tabIndex={0} aria-label="Run" onClick={() => { logClick('start-menu', 'run'); showDialog({ kind: 'run' }); onClose(); }}>
-          <MenuIcon>📋</MenuIcon>
+          <MenuIcon src="/icons/sm-run.png" alt="" />
           <MenuLabel>Run...</MenuLabel>
         </MenuItemRow>
 
@@ -132,7 +131,7 @@ const StartMenu = ({ isOpen, onClose, onOpenApp }: StartMenuProps) => {
 
         {/* Shut Down */}
         <MenuItemRow role="menuitem" tabIndex={0} onClick={handleShutdown}>
-          <MenuIcon>🔌</MenuIcon>
+          <MenuIcon src="/icons/sm-shutdown.png" alt="" />
           <MenuLabel>Shut Down...</MenuLabel>
         </MenuItemRow>
       </MenuItems>
@@ -151,7 +150,9 @@ const MenuContainer = styled.div`
   border-left-color: #fff;
   border-right-color: #404040;
   border-bottom-color: #404040;
-  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf;
+  border-right-color: #000;
+  border-bottom-color: #000;
   display: flex;
   font-family: 'MS Sans Serif', Tahoma, sans-serif;
   z-index: 10001;
@@ -163,21 +164,27 @@ const MenuContainer = styled.div`
 `;
 
 const Banner = styled.div`
-  width: 22px;
-  background: linear-gradient(180deg, #000080 0%, #1084d0 100%);
+  width: 21px;
+  flex-shrink: 0;
+  background: #808080;
   display: flex;
   align-items: flex-end;
-  padding-bottom: 4px;
+  justify-content: center;
+  overflow: hidden;
 `;
 
 const BannerText = styled.div`
   writing-mode: vertical-rl;
-  text-orientation: mixed;
   transform: rotate(180deg);
+  white-space: nowrap;
   color: #c0c0c0;
+  font-family: Arial, Helvetica, sans-serif;
   font-size: 18px;
-  letter-spacing: 2px;
-  padding: 4px;
+  line-height: 21px;
+  padding: 5px 0;
+
+  b { color: #c0c0c0; font-weight: 900; }
+  span { color: #fff; font-weight: normal; margin-top: 1px; }
 `;
 
 const MenuItems = styled.div`
@@ -188,9 +195,12 @@ const MenuItems = styled.div`
 const MenuItemRow = styled.div<{ $disabled?: boolean }>`
   display: flex;
   align-items: center;
-  padding: 4px 8px;
-  gap: 8px;
+  padding: 4px 8px 4px 6px;
+  min-height: 24px;
+  gap: 10px;
   cursor: ${props => props.$disabled ? 'default' : 'pointer'};
+
+  ${props => props.$disabled && '> img { filter: grayscale(1); opacity: 0.55; }'}
   position: relative;
   flex-wrap: wrap;
   color: ${props => props.$disabled ? '#808080' : '#000'};
@@ -201,10 +211,17 @@ const MenuItemRow = styled.div<{ $disabled?: boolean }>`
   }
 `;
 
-const MenuIcon = styled.span`
-  font-size: 16px;
-  width: 20px;
-  text-align: center;
+const MenuIcon = styled.img<{ $dim?: boolean }>`
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  image-rendering: auto;
+`;
+
+const SmallIcon = styled.img`
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 `;
 
 const MenuLabel = styled.span`
@@ -214,6 +231,7 @@ const MenuLabel = styled.span`
 
 const MenuArrow = styled.span`
   font-size: 8px;
+  margin-left: auto;
 `;
 
 const Submenu = styled.div`
@@ -228,7 +246,9 @@ const Submenu = styled.div`
   border-right-color: #404040;
   border-bottom-color: #404040;
   padding: 2px 0;
-  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf;
+  border-right-color: #000;
+  border-bottom-color: #000;
   color: #000;
   @media (max-width: 420px) {
     position: static;
