@@ -6,6 +6,8 @@ export interface ChatMessage {
   content: string;
   // A local notice (for example a connection error). Shown, never sent back.
   local?: boolean;
+  // When the message was shown (display only).
+  time?: number;
 }
 
 export interface ChatResponse {
