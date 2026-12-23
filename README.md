@@ -203,9 +203,9 @@ canvas. Their screenshots are in `test-results-pdf/`.
   are disabled, and Web Ring links are decorative.
 - Music depends on YouTube availability, embedding restrictions and browser
   autoplay policy. A track that cannot be embedded is skipped automatically.
-- Guestbook entries are held for approval: the backend checks the origin,
-  rate-limits writes per visitor and per day, and only shows entries approved
-  in the analytics dashboard. Chat transcripts are recorded by the backend, not
+- Guestbook entries are public straight away. The backend checks the origin
+  and rate-limits writes per visitor and per day; an entry can be hidden from
+  the analytics dashboard. Chat transcripts are recorded by the backend, not
   by the browser. CORS is not authentication; the backend enforces its own
   checks.
 - Security headers (CSP, HSTS and others) are set in `customHttp.yml`. When a
