@@ -4,12 +4,15 @@ import Taskbar from './Taskbar';
 import StartMenu from './StartMenu';
 import DesktopIcon from './DesktopIcon';
 import Window from '../Windows/Window';
-import MyComputerContent from '../Apps/MyComputer/MyComputerContent';
+import { EasterEggs } from './EasterEggs';
+import MyComputerContent, { RecycleBinContent } from '../Apps/MyComputer/MyComputerContent';
 import BrowserContent from '../Apps/Browser/BrowserContent';
 import Minesweeper from '../Apps/Games/Minesweeper/Minesweeper';
 import ICQ from '../Apps/ICQ/ICQ';
 import type { ChatMessage } from '../../services/chatService';
 import { logClick, logWindowAction } from '../../services/analyticsService';
+import { isMuted } from '../../services/storage';
+import { DialogHost } from './Dialogs';
 
 const CVViewer = lazy(() => import('../Apps/CVViewer/CVViewer'));
 
@@ -24,7 +27,7 @@ export interface WindowInfo {
 
 const iconToPath: Record<string, string> = {
   'my-computer': '/icons/my-computer.png',
-  'recycle-bin': '/icons/recycle-bin.png',
+  'recycle-bin': '/icons/recycle-bin-full.png',
   'cv-doc': '/icons/document.png',
   'homepage': '/icons/internet.png',
   'minesweeper': '/icons/minesweeper.png',
@@ -54,8 +57,7 @@ const Desktop = () => {
 
   // Play sound only for new messages (once per message)
   const playUhOh = useCallback(() => {
-    const isMuted = localStorage.getItem('win95-muted') === 'true';
-    if (isMuted) return;
+    if (isMuted()) return;
     try {
       const audio = new Audio('/sounds/icq-uh-oh.mp3');
       audio.volume = 0.25;
@@ -169,7 +171,7 @@ const Desktop = () => {
         />
         <DesktopIcon
           id="recycle-bin"
-          icon="/icons/recycle-bin.png"
+          icon="/icons/recycle-bin-full.png"
           label="Recycle Bin"
           onDoubleClick={handleIconDoubleClick}
         />
@@ -205,6 +207,7 @@ const Desktop = () => {
           key={windowInfo.id}
           id={windowInfo.id}
           title={windowInfo.title}
+          caption={windowInfo.id === 'homepage' ? `${windowInfo.title} - Microsoft Internet Explorer` : undefined}
           icon={windowInfo.icon}
           isActive={windowInfo.isActive}
           isMinimized={windowInfo.isMinimized}
@@ -219,7 +222,7 @@ const Desktop = () => {
           }
           initialSize={
             windowInfo.id === 'homepage' ? { width: 800, height: 550 } :
-            windowInfo.id === 'minesweeper' ? { width: 242, height: 308 } :
+            windowInfo.id === 'minesweeper' ? { width: 246, height: 322 } :
             windowInfo.id === 'cv-doc' ? { width: 650, height: 500 } :
             windowInfo.id === 'icq' ? { width: 300, height: 450 } :
             undefined
@@ -228,7 +231,7 @@ const Desktop = () => {
           showStatusBar={windowInfo.id !== 'homepage' && windowInfo.id !== 'minesweeper' && windowInfo.id !== 'cv-doc' && windowInfo.id !== 'icq'}
           statusText={
             windowInfo.id === 'my-computer' ? '6 object(s)' :
-            windowInfo.id === 'recycle-bin' ? '0 object(s)' :
+            windowInfo.id === 'recycle-bin' ? '4 object(s)' :
             ''
           }
           resizable={windowInfo.id !== 'minesweeper'}
@@ -249,14 +252,15 @@ const Desktop = () => {
               unreadCount={icqUnreadCount}
             />
           ) : windowInfo.id === 'recycle-bin' ? (
-            <EmptyBinContent>
-              <EmptyText>Recycle Bin is empty.</EmptyText>
-            </EmptyBinContent>
+            <RecycleBinContent />
           ) : (
             <p>Content for {windowInfo.title}</p>
           )}
         </Window>
       ))}
+
+      <DialogHost onOpenApp={handleIconDoubleClick} />
+      <EasterEggs />
 
       {/* Start Menu */}
       <StartMenu
@@ -305,18 +309,6 @@ const IconsArea = styled.div`
   overflow: auto;
 `;
 
-const EmptyBinContent = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  background: #fff;
-`;
 
-const EmptyText = styled.span`
-  font-family: 'MS Sans Serif', Tahoma, sans-serif;
-  font-size: 11px;
-  color: #808080;
-`;
 
 export default Desktop;

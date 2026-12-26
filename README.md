@@ -88,7 +88,6 @@ Copy `.env.example` to `.env` and configure:
 | Variable | Description |
 |----------|-------------|
 | `VITE_API_BASE_URL` | Base URL for API endpoints (chat, CV, guestbook) |
-| `VITE_IP_API_URL` | IP lookup service URL (optional) |
 | `VITE_ANALYTICS_ENABLED` | Optional override: `true` or `false`; enabled in production and disabled in development by default |
 
 ## Project Structure
@@ -199,18 +198,18 @@ canvas. Their screenshots are in `test-results-pdf/`.
 
 ### Remaining limits and follow-up work
 
-- This is a desktop simulation: My Computer drives, generic File/Edit/View/Help
-  menus, several IE controls, Winamp title buttons, and Web Ring links are
-  decorative or explicitly disabled. They are not complete applications.
-- Browser tests control YouTube responses. Real music playback still depends on
-  YouTube availability, embedding restrictions, and browser autoplay policy;
-  audible playback was not verified. Third-party decorative images also require
-  network access.
-- The NAS backend contains origin checks using `referer.startsWith(...)`, and
-  guestbook writes lack a server-side origin check/rate limit in that source.
-  CORS is not authentication. Review the deployed backend for abuse protection
-  before expanding public write functionality. Backend code was inspected but
-  not modified or deployed from this frontend project.
+- This is a desktop simulation: My Computer drives open a classic error
+  message, File and Help menus are minimal, Edit/View and Start > Settings/Find
+  are disabled, and Web Ring links are decorative.
+- Music depends on YouTube availability, embedding restrictions and browser
+  autoplay policy. A track that cannot be embedded is skipped automatically.
+- Guestbook entries are public straight away. The backend checks the origin
+  and rate-limits writes per visitor and per day; an entry can be hidden from
+  the analytics dashboard. Chat transcripts are recorded by the backend, not
+  by the browser. CORS is not authentication; the backend enforces its own
+  checks.
+- Security headers (CSP, HSTS and others) are set in `customHttp.yml`. When a
+  new third-party origin is added, the CSP must be updated with it.
 - An older backend backup lacks the CV route. Reconcile backend versions before
   deploying any recovered backend code.
 - Production analytics stores chat text and IP addresses. The existing behavior

@@ -95,7 +95,11 @@ test('CV renders with the bundled worker, fits, paginates and retries failures',
   await dialog.getByTitle('Zoom In', { exact: true }).click();
   await expect(dialog.getByText('110%', { exact: true })).toBeVisible();
   await dialog.getByTitle('Zoom Out', { exact: true }).click();
-  await expect(dialog.getByTitle('Save', { exact: true })).toHaveAttribute('href', /fixture.pdf$/);
+  // Save and Open use a copy held in the browser, so they outlive the temporary link.
+  await expect(dialog.getByTitle('Save', { exact: true })).toHaveAttribute('href', /^blob:/);
+  await expect(dialog.getByTitle('Open', { exact: true })).toHaveAttribute('href', /^blob:/);
+  // The text of the page can be selected and copied.
+  await expect(dialog.locator('.react-pdf__Page__textContent')).toContainText('CV test document');
   // Wait for the final zoom render, and verify actual PDF ink, not an empty canvas.
   await expect(dialog.locator('canvas')).toBeVisible();
   await expect.poll(() => dialog.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
@@ -125,10 +129,94 @@ test('ICQ sends history, recovers from failure and does not duplicate on welcome
   await input.press('Enter');
   await expect(dialog.getByText(/Oops! Connection lost/)).toBeVisible();
   await expect(input).toBeEnabled();
+  api.failChat = false;
+  api.busyChat = true;
+  await input.fill('Third message');
+  await input.press('Enter');
+  await expect(dialog.getByText(/chatting with a lot of people/)).toBeVisible();
+  api.busyChat = false;
+  api.chatReply = 'I work with **.NET** and *cloud*:\n\n- First <img src=x onerror=alert(1)>\n- Second `code`\n\nBye';
+  await input.fill('Fourth message');
+  await input.press('Enter');
+  // Formatting marks become real formatting; markup in a reply stays text.
+  await expect(dialog.locator('strong', { hasText: '.NET' })).toBeVisible();
+  await expect(dialog.locator('em', { hasText: 'cloud' })).toBeVisible();
+  await expect(dialog.locator('li')).toHaveCount(2);
+  await expect(dialog.locator('li code', { hasText: 'code' })).toBeVisible();
+  await expect(dialog.getByText('First <img src=x onerror=alert(1)>', { exact: true })).toBeVisible();
+  await expect(dialog.locator('img[src="x"]')).toHaveCount(0);
+  const session = (api.chats[0] as { sessionId: string }).sessionId;
+  expect(session).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+  const reply = { role: 'assistant', content: 'Hello! This is the test reply.' };
+  // Messages whose reply failed, and the failure notices, are never sent back.
   expect(api.chats).toEqual([
-    { message: 'Hello', history: [] },
-    { message: 'Second message', history: [{ role: 'user', content: 'Hello' }, { role: 'assistant', content: 'Hello! This is the test reply.' }] },
+    { message: 'Hello', history: [], sessionId: session },
+    { message: 'Second message', history: [{ role: 'user', content: 'Hello' }, reply], sessionId: session },
+    { message: 'Third message', history: [{ role: 'user', content: 'Hello' }, reply], sessionId: session },
+    { message: 'Fourth message', history: [{ role: 'user', content: 'Hello' }, reply], sessionId: session },
   ]);
+});
+
+test('guestbook shows text as written and marks entries awaiting approval', async ({ page, api }) => {
+  api.entries[0].message = "Rock & roll isn't <b>dead</b>";
+  api.pendingEntries = true;
+  await boot(page);
+  const dialog = await openApp(page, "Fonchi's Homepage");
+  await page.clock.runFor(2100);
+  await expect(dialog.getByText("Rock & roll isn't <b>dead</b>", { exact: true })).toBeAttached();
+  await dialog.getByRole('button', { name: /Sign My Guestbook/ }).click();
+  await dialog.getByLabel('Your Name:').fill("O'Brien");
+  await dialog.getByLabel('Message:', { exact: true }).fill('Pending entry from a test.');
+  await dialog.getByRole('button', { name: /Submit Entry/ }).click();
+  await expect(dialog.getByText(/once the webmaster approves it/)).toBeVisible();
+  await expect(dialog.getByText(/awaiting approval/)).toBeVisible();
+});
+
+test('Run, Help and My Computer open system dialogs', async ({ page }) => {
+  await boot(page);
+  const start = page.getByRole('button', { name: 'Start', exact: true });
+  await start.click();
+  await page.getByRole('menuitem', { name: 'Run', exact: true }).click();
+  const run = page.getByRole('alertdialog', { name: 'Run', exact: true });
+  await run.getByLabel('Open:').fill('<script>alert(1)</script>');
+  await run.getByRole('button', { name: 'OK', exact: true }).click();
+  const notFound = page.getByRole('alertdialog');
+  await expect(notFound.getByText(/Cannot find the file '<script>alert\(1\)<\/script>'/)).toBeVisible();
+  await notFound.getByRole('button', { name: 'OK', exact: true }).click();
+  await start.click();
+  await page.getByRole('menuitem', { name: 'Run', exact: true }).click();
+  await page.getByLabel('Open:').fill('WINMINE.EXE');
+  await page.getByLabel('Open:').press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Minesweeper', exact: true })).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await start.click();
+  await page.getByRole('menuitem', { name: 'Help', exact: true }).click();
+  await expect(page.getByRole('alertdialog', { name: 'About Windows 95', exact: true })).toContainText('keeps a record of visits');
+  await page.keyboard.press('Escape');
+  const computer = await openApp(page, 'My Computer');
+  await computer.getByRole('button', { name: '(C:)', exact: true }).press('Enter');
+  await expect(page.getByRole('alertdialog', { name: '(C:)', exact: true })).toContainText('Access is denied');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'OK', exact: true }).click();
+  await computer.getByRole('button', { name: 'File', exact: true }).click();
+  await computer.getByRole('menuitem', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'My Computer', exact: true })).toHaveCount(0);
+});
+
+test('Minesweeper flags and unflags a cell with the right button', async ({ page }) => {
+  await boot(page);
+  const dialog = await openApp(page, 'Minesweeper');
+  const cell = (row: number, col: number) => dialog.getByRole('button', { name: new RegExp(`^Row ${row}, column ${col}(,|$)`) });
+  await cell(1, 1).click();
+  const label = (await dialog.getByRole('button', { name: /^Row \d, column \d$/ }).first().getAttribute('aria-label'))!;
+  const [, row, col] = /Row (\d), column (\d)/.exec(label)!;
+  const target = cell(Number(row), Number(col));
+  await target.click({ button: 'right' });
+  await expect(dialog.getByRole('button', { name: /, flagged$/ })).toHaveCount(1);
+  // A flagged cell is protected from an accidental click.
+  await target.click();
+  await expect(dialog.getByRole('button', { name: /, flagged$/ })).toHaveCount(1);
+  await target.click({ button: 'right' });
+  await expect(dialog.getByRole('button', { name: /, flagged$/ })).toHaveCount(0);
 });
 
 test('guestbook loads despite visit failure, validates, submits and handles rejection', async ({ page, api }) => {
@@ -190,4 +278,33 @@ test('touch opens desktop icons and mute survives reload', async ({ page }, info
   await expect(page.getByTitle('Click to unmute', { exact: true })).toBeVisible();
   await boot(page);
   await expect(page.getByTitle('Click to unmute', { exact: true })).toBeVisible();
+});
+
+test('hidden extras: key sequence, Run replies, Recycle Bin and the Minesweeper pixel', async ({ page }) => {
+  await boot(page);
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(key);
+  const crash = page.getByRole('alertdialog', { name: 'Windows', exact: true });
+  await expect(crash).toContainText('A fatal exception 0E');
+  await page.clock.runFor(500);
+  await page.keyboard.press('Enter');
+  await expect(crash).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Run', exact: true }).click();
+  await page.locator('#run-command').fill('format c:');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alertdialog', { name: 'Format - (C:)', exact: true })).toContainText('Alfonso still needs it');
+  await page.keyboard.press('Escape');
+
+  const bin = await openApp(page, 'Recycle Bin');
+  await expect(bin.getByText('4 object(s)', { exact: true })).toBeVisible();
+  await bin.getByRole('button', { name: 'clippy.exe', exact: true }).dblclick();
+  await expect(page.getByRole('alertdialog', { name: 'clippy.exe', exact: true })).toContainText('paperclip');
+  await page.keyboard.press('Escape');
+  await bin.getByTitle('Close', { exact: true }).click();
+
+  const mines = await openApp(page, 'Minesweeper');
+  await page.keyboard.type('xyzzy');
+  await mines.getByRole('button', { name: 'Row 1, column 1', exact: true }).hover();
+  await expect(mines.locator('div[aria-hidden="true"]').last()).toHaveCSS('width', '2px');
 });

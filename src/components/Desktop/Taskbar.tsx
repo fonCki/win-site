@@ -3,6 +3,7 @@ import styled, { keyframes } from 'styled-components';
 import { Button } from 'react95';
 import type { WindowInfo } from './Desktop';
 import { logClick } from '../../services/analyticsService';
+import { isMuted as readMuted, writeLocal } from '../../services/storage';
 
 type ICQStatus = 'connecting' | 'online';
 
@@ -18,14 +19,12 @@ interface TaskbarProps {
 const Taskbar = ({ openWindows, startMenuOpen, onStartClick, onWindowClick, onICQClick, icqUnreadCount = 0 }: TaskbarProps) => {
   const [time, setTime] = useState(new Date());
   const [icqStatus, setIcqStatus] = useState<ICQStatus>('connecting');
-  const [isMuted, setIsMuted] = useState(() => {
-    return localStorage.getItem('win95-muted') === 'true';
-  });
+  const [isMuted, setIsMuted] = useState(readMuted);
 
   const toggleMute = () => {
     const newMuted = !isMuted;
     setIsMuted(newMuted);
-    localStorage.setItem('win95-muted', String(newMuted));
+    writeLocal('win95-muted', String(newMuted));
     logClick('taskbar', newMuted ? 'mute' : 'unmute');
     // Dispatch event so other components can react
     window.dispatchEvent(new CustomEvent('win95-mute-change', { detail: newMuted }));
@@ -101,7 +100,7 @@ const Taskbar = ({ openWindows, startMenuOpen, onStartClick, onWindowClick, onIC
           {icqUnreadCount > 0 && <ICQBadge>{icqUnreadCount}</ICQBadge>}
         </ICQIcon>
         <SpeakerIcon onClick={toggleMute} title={isMuted ? 'Click to unmute' : 'Click to mute'}>
-          {isMuted ? '🔇' : '🔊'}
+          <img src={isMuted ? '/icons/tray-speaker-muted.png' : '/icons/tray-speaker.png'} alt="" width={16} height={16} style={{ imageRendering: 'pixelated', display: 'block' }} />
         </SpeakerIcon>
         <Clock>{formatTime(time)}</Clock>
       </SystemTray>

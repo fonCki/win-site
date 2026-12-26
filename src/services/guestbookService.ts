@@ -19,6 +19,8 @@ export interface VisitResponse {
 
 export interface SubmitResponse {
   success: boolean;
+  // True when the entry waits for approval before it is shown to others
+  pending?: boolean;
   entry: GuestbookEntry;
 }
 
@@ -27,10 +29,6 @@ export async function getGuestbookEntries(): Promise<GuestbookResponse> {
   const response = await apiFetch('/api/guestbook', {
     method: 'GET',
   });
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch guestbook entries');
-  }
 
   return response.json();
 }
@@ -60,11 +58,6 @@ export async function submitGuestbookEntry(
     },
     body: JSON.stringify({ name, message }),
   });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error || 'Failed to submit entry');
-  }
 
   return response.json();
 }
